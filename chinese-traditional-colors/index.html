@@ -351,6 +351,38 @@ body[data-home-motion="off"] .cover h1 strong { animation: none !important; }
   70% { transform: translate3d(calc(var(--season-drift) * 0.66), 70vh, 0) rotate(220deg) scale(0.92); }
   100% { transform: translate3d(var(--season-drift), calc(100vh + 70px), 0) rotate(320deg) scale(0.8); opacity: 0; }
 }
+/* 首页墨色：由 updateHomeTextColors() 按整条节气渐变的平均明度切换 is-dark */
+#home {
+  --home-ink: #141414;
+  --home-ink-soft: rgba(20, 20, 20, 0.80);
+  --home-ink-faint: rgba(20, 20, 20, 0.72);
+  --home-accent: #7d3f17;
+  --home-veil: rgba(255, 255, 255, 0.66);
+  --home-veil-fade: rgba(255, 255, 255, 0);
+}
+#home.is-dark {
+  --home-ink: #f7f6f3;
+  --home-ink-soft: rgba(247, 246, 243, 0.84);
+  --home-ink-faint: rgba(247, 246, 243, 0.74);
+  --home-accent: #ffcf9e;
+  --home-veil: rgba(0, 0, 0, 0.46);
+  --home-veil-fade: rgba(0, 0, 0, 0);
+}
+/* 文字承载：渐变明暗起伏下单一墨色必然有一侧塌陷（霜降 #DFD7C2→#B15A43 上
+   白字最差 1.34、黑字最差 3.84，都过不了 4.5），所以先给背景加一层柔光。
+   必须做成整屏一层、上浓下淡：垫在文字后面当方板会露出硬边。 */
+#home::before {
+  /* z-index 1：伪元素排在 #homeBg 之前，用 0 会被背景盖掉；.home-inner 同为 1 但在 DOM 更后，仍在上层 */
+  content: ''; position: fixed; inset: 0; z-index: 1; pointer-events: none;
+  background: linear-gradient(180deg, var(--home-veil) 0%, var(--home-veil) 34%, var(--home-veil-fade) 74%);
+}
+/* 窄屏首屏文字整体下移（1440 时在 34%~44%，390 时在 51%~64%），
+   淡出点要跟着后移，否则节气行正好落在衰减段上（实测背景亮度掉到 0.46）。 */
+@media (max-width: 700px) {
+  #home::before {
+    background: linear-gradient(180deg, var(--home-veil) 0%, var(--home-veil) 64%, var(--home-veil-fade) 100%);
+  }
+}
 /* Cover */
 .cover { text-align: center; padding: 2rem 0 2.5rem; }
 .cover h1 {
@@ -381,11 +413,11 @@ body[data-home-motion="off"] .cover h1 strong { animation: none !important; }
   body:not([data-home-motion="on"]) .home-bg { transition: none; }
   body:not([data-home-motion="on"]) .home-reference-leaf-layer { display: none; }
 }
-.cover .sub { font-size: 0.95rem; color: #888; letter-spacing: 0.06em; margin-bottom: 1.5rem; }
+.cover .sub { font-size: 0.95rem; color: var(--home-ink-soft); letter-spacing: 0.06em; margin-bottom: 1.5rem; }
 
 /* Project intro */
 .intro-box {
-  background: rgba(255,255,255,0.72);
+  background: var(--home-intro-bg, rgba(255,255,255,0.72));
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border-radius: 16px;
@@ -394,7 +426,7 @@ body[data-home-motion="off"] .cover h1 strong { animation: none !important; }
   margin-bottom: 2rem;
   box-shadow: 0 4px 20px rgba(0,0,0,0.04);
 }
-.intro-box p { font-size: 0.92rem; line-height: 1.8; color: #555; }
+.intro-box p { font-size: 0.92rem; line-height: 1.8; color: var(--home-ink-soft); }
 .intro-box p + p { margin-top: 0.6rem; }
 
 /* 首页操作栏：将页面跳转与当前页工具分组，降低误触并保持移动端可用 */
@@ -468,8 +500,8 @@ body.home-focus #home .home-focus-exit { display: inline-flex; align-items: cent
 /* Solar terms */
 .solar-title { font-size: 0.8rem; font-weight: 600; color: #aaa; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 0.8rem; }
 .solar-section { margin-bottom: 2rem; }
-.solar-section-label { font-size: 1.1rem; font-weight: 700; margin-bottom: 0.15rem; color: #333; }
-.solar-section-hint { margin-bottom: 0.6rem; color: #777; font-size: 0.72rem; letter-spacing: 0.02em; }
+.solar-section-label { font-size: 1.1rem; font-weight: 700; margin-bottom: 0.15rem; color: var(--home-ink); }
+.solar-section-hint { margin-bottom: 0.6rem; color: var(--home-ink-soft); font-size: 0.72rem; letter-spacing: 0.02em; }
 .solar-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; max-width: 936px; margin-inline: auto; }
 .solar-group {
   min-width: 0;
@@ -524,9 +556,11 @@ body.home-focus #home .home-focus-exit { display: inline-flex; align-items: cent
 
 .home-footer { text-align: center; padding: 2rem 0; color: #bbb; font-size: 0.78rem; }
 .solar-term-hero { text-align: center; padding: 0.6rem 0 0.3rem; font-size: 1.25rem; color: #555; letter-spacing: 0.5px; margin-top: 0.3rem; line-height: 1.6; }
-.solar-term-hero .st-date { font-weight: 500; opacity: 0.7; }
-.solar-term-hero .st-current { font-weight: 700; font-size: 1.4rem; color: #b06a3b; }
-.solar-term-hero .st-next { opacity: 0.65; }
+/* 主次靠墨色浓淡区分，不要用 opacity ：元素级透明度会把文字整体混向背景，
+   深字压深背景时对比度会直接塌到 2.7（实测 .st-next / .st-date）。 */
+.solar-term-hero .st-date { font-weight: 500; color: var(--home-ink-soft); }
+.solar-term-hero .st-current { font-weight: 700; font-size: 1.4rem; color: var(--home-accent); }
+.solar-term-hero .st-next { color: var(--home-ink-soft); }
 
 /* Solar gallery cards */
 .solar-gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 24px; }
@@ -2952,10 +2986,10 @@ function setPageBackground(value, size) {
   finishCrossfadeLayer(overlay);
 }
 
-function setHomeBackground(value, textHex) {
+function setHomeBackground(value, textHex, textHex2) {
   setPageBackground(value);
   if (textHex && typeof window.updateHomeTextColors === 'function') {
-    window.updateHomeTextColors(textHex);
+    window.updateHomeTextColors(textHex, textHex2);
   }
 }
 
@@ -4097,7 +4131,7 @@ function applyHomeSolarEffect(name) {
     if (!homeReferencePool[leafIndex].hidden) { hasVisibleReferenceLeaves = true; break; }
   }
   homeSolarActiveName = name;
-  setHomeBackground(blend ? blend.gradient : getHomeSolarBackground(colors, effect.shape), blend ? blend.first.hex : colors[4].hex);
+  setHomeBackground(blend ? blend.gradient : getHomeSolarBackground(colors, effect.shape), blend ? blend.first.hex : colors[4].hex, blend ? blend.second.hex : colors[4].hex);
   homeReferenceLeafColors = getHomeParticleColors(name, colors, effect.type);
   if (homeSolarEffectActive && (!previousName || !previousEffect || previousEffect.type !== effect.type || !hasVisibleReferenceLeaves)) {
     startHomeReferenceLeaves(homeReferenceLeafColors, name);
@@ -4382,7 +4416,7 @@ function showView(name) {
   syncDeepLinkRoute(true);
 }
 
-function goHome() { if (isAutoPlaying) stopAutoPlay(); renderSolarHome(); renderSolarTermInfo(); showView('home'); isTourMode = false; var hb = document.getElementById('homeBg'); if (hb) { hb.style.background = defaultSolarBg; hb.style.backgroundSize = 'cover'; } var ic = getCurrentSolarTerm(); var cc = SOLAR_16_COLORS[ic.current]; updateHomeTextColors(cc[0].hex); }
+function goHome() { if (isAutoPlaying) stopAutoPlay(); renderSolarHome(); renderSolarTermInfo(); showView('home'); isTourMode = false; var hb = document.getElementById('homeBg'); if (hb) { hb.style.background = defaultSolarBg; hb.style.backgroundSize = 'cover'; } var ic = getCurrentSolarTerm(); var homeBlend = getHomeBlend(ic.current); updateHomeTextColors(homeBlend ? homeBlend.first.hex : null, homeBlend ? homeBlend.second.hex : null); }
 var galleryDisplayMode = 'gallery';
 var galleryModeTransitionState = { token: 0, coverTimer: null, revealTimer: null, target: null };
 
@@ -7309,11 +7343,28 @@ window.addEventListener('scroll', function() {
   }
 });
 
-function updateHomeTextColors(bgHex) {
-  var tc = getReadableTextColor(bgHex);
-  var isDark = getRelativeLuminance(bgHex) < 0.45;
-  var mc = isDark ? 'rgba(255,255,255,0.85)' : 'rgba(0,0,0,0.78)';
-  var accentC = isDark ? 'rgba(255,255,255,0.5)' : 'rgba(0,0,0,0.35)';
+function updateHomeTextColors(bgHex, bgHex2) {
+  // 背景是一条渐变，只取其中一个色标判断墨色必然在另一侧塌陷：
+  // 霜降的 #DFD7C2(L .68) → #B15A43(L .17)，按浅色标选深字，右半边就只有 1.4。
+  // 这里改为看整条渐变的平均明度，并由 .is-dark 统一切换 CSS 变量。
+  var stops = [bgHex, bgHex2].filter(function(h) {
+    return typeof h === 'string' && /^#[0-9a-f]{6}$/i.test(h);
+  });
+  if (!stops.length) stops = ['#dfd7c2'];
+  var sum = 0;
+  for (var i = 0; i < stops.length; i++) sum += getRelativeLuminance(stops[i]);
+  var isDark = (sum / stops.length) < 0.35;
+
+  var home = document.getElementById('home');
+  if (home) {
+    if (isDark) home.classList.add('is-dark');
+    else home.classList.remove('is-dark');
+    home.style.setProperty('--home-intro-bg', isDark ? 'rgba(0,0,0,0.36)' : 'rgba(255,255,255,0.74)');
+  }
+
+  var tc = isDark ? '#f7f6f3' : '#141414';
+  var mc = isDark ? 'rgba(247,246,243,0.84)' : 'rgba(20,20,20,0.80)';
+  var accentC = isDark ? 'rgba(247,246,243,0.56)' : 'rgba(20,20,20,0.46)';
   var title = document.getElementById('homeTitle');
   var sub = document.getElementById('homeSub');
   var d1 = document.getElementById('homeDesc1');
@@ -7323,12 +7374,12 @@ function updateHomeTextColors(bgHex) {
   if (sub) sub.style.color = mc;
   if (d1) d1.style.color = mc;
   if (d2) d2.style.color = mc;
-  if (intro) intro.style.background = isDark ? 'rgba(0,0,0,0.25)' : 'rgba(255,255,255,0.55)';
+  if (intro) intro.style.background = isDark ? 'rgba(0,0,0,0.36)' : 'rgba(255,255,255,0.74)';
   var hero = document.getElementById('solarTermHero');
   if (hero) {
-    hero.style.color = isDark ? 'rgba(255,255,255,0.7)' : '#555';
-    var cur = hero.querySelector('.st-current');
-    if (cur) cur.style.color = isDark ? '#e8a87c' : '#b06a3b';
+    // 子元素颜色交给 CSS 变量：renderSolarTermInfo() 会重写 innerHTML，
+    // 挂在内联 style 上的颜色会被一并清掉。
+    hero.style.color = mc;
   }
   var footer = document.getElementById('homeFooter');
   if (footer) footer.style.color = accentC;
@@ -7665,12 +7716,12 @@ initTitleColorFlow();
 renderSolarHome();
 renderSolarTermInfo();
 var _initSolar = getCurrentSolarTerm();
-var _initColors = SOLAR_16_COLORS[_initSolar.current];
+var _initBlend = getHomeBlend(_initSolar.current);
 document.body.style.background = defaultSolarBg;
 document.body.style.backgroundSize = 'cover';
 var hb0 = document.getElementById('homeBg');
 if (hb0) { hb0.style.background = defaultSolarBg; hb0.style.backgroundSize = 'cover'; }
-updateHomeTextColors(_initColors[0].hex);
+updateHomeTextColors(_initBlend ? _initBlend.first.hex : null, _initBlend ? _initBlend.second.hex : null);
 updateHomeMotionUi();
 startHomeSolarEffect();
 initColorEntrance();
