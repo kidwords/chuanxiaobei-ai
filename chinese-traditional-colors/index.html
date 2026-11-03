@@ -772,6 +772,7 @@ body.home-focus #home .home-focus-exit { display: inline-flex; align-items: cent
 .gallery-inspector-note { padding:14px; border-radius:13px; background:rgba(255,255,255,.43); }
 .gallery-inspector-note p { margin:7px 0 0; color:#685e58; font-size:.76rem; line-height:1.65; }
 .gallery-inspector-blend { margin-top:24px; padding:10px 0 0; border-radius:0; background:transparent; }
+.gallery-inspector-more-toggle { display:none; }
 .gallery-inspector-blend-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; }
 .gallery-inspector-blend .gallery-note-label { display:block; }
 .gallery-blend-reset { min-height:25px; padding:3px 10px; border:1px solid rgba(0,0,0,.12); border-radius:7px; background:rgba(255,255,255,.58); color:#71665e; font:inherit; font-size:.62rem; cursor:pointer; transition:background-color .2s ease,color .2s ease,opacity .2s ease; }
@@ -907,7 +908,7 @@ body.home-focus #home .home-focus-exit { display: inline-flex; align-items: cent
   .gallery-browser-layout { grid-template-columns:1fr; gap:16px; }
   .gallery-filter-sidebar { position:static; height:auto; max-height:none; overflow:visible; }
   .gallery-color-list { max-height:360px; }
-  .gallery-color-inspector { min-height:0; }
+  .gallery-color-inspector { min-height:0; scroll-margin-top:12px; }
   .gallery-inspector-kicker,
   .gallery-inspector-main,
   .gallery-inspector-facts,
@@ -917,6 +918,12 @@ body.home-focus #home .home-focus-exit { display: inline-flex; align-items: cent
   .gallery-inspector-main { min-height:340px; }
   .gallery-inspector-swatch { min-height:240px; }
   .gallery-harmony-list { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .gallery-browser-content { order:1; }
+  .gallery-filter-sidebar { order:2; }
+  .gallery-inspector-more-toggle { display:inline-flex; align-items:center; justify-content:center; gap:6px; width:100%; min-height:44px; margin-top:16px; padding:0 14px; border:1px solid rgba(49,45,42,.18); border-radius:12px; background:rgba(255,255,255,.72); color:#453e39; font:inherit; font-size:.8rem; cursor:pointer; }
+  .gallery-inspector-more-toggle::after { content:'⌄'; font-size:1rem; line-height:1; transition:transform .2s ease; }
+  .gallery-inspector-more-toggle[aria-expanded="true"]::after { transform:rotate(180deg); }
+  .gallery-inspector-more.is-collapsed { display:none; }
 }
 @media (max-width: 600px) {
   .gallery-search-row { grid-template-columns:96px minmax(0,1fr); }
@@ -1596,7 +1603,7 @@ body.home-focus #home .home-focus-exit { display: inline-flex; align-items: cent
   .imm-top-back { right: auto; }
 
   /* === 顶部导航 === */
-  .gallery-header { top: 8px; padding: 8px 12px; flex-wrap: wrap; gap: 6px; }
+  .gallery-header { top: 8px; padding: 8px 12px; flex-wrap: wrap; gap: 6px; position: static; }
   .gallery-header > div:last-child { margin-left: 0; padding-right: 0; flex-wrap: wrap; }
   .gallery-header h2 { font-size: 1.1rem; }
   .gallery-heading { min-width: 0; }
@@ -1805,6 +1812,7 @@ body.home-focus #home .home-focus-exit { display: inline-flex; align-items: cent
 .color-wall-cell::after { content:''; position:absolute; inset:0; border-radius:inherit; box-shadow:inset 0 1px 0 rgba(255,255,255,.24); pointer-events:none; }
 .color-wall-cell:hover, .color-wall-cell:focus-visible { z-index:3; transform:translateY(-2px) scale(1.08); border-color:rgba(49,45,42,.56); outline:none; box-shadow:0 8px 18px rgba(42,34,38,.2); }
 .color-wall-cell:focus-visible { outline:3px solid #b3944b; outline-offset:2px; }
+.color-wall-cell.is-keyboard-focus { z-index:4; outline:3px solid #b3944b; outline-offset:2px; box-shadow:0 0 0 4px rgba(179,148,75,.3),0 10px 22px rgba(42,34,38,.2); }
 .color-wall-cell[aria-pressed="true"] { z-index:2; border-color:#b3944b; box-shadow:0 0 0 2px rgba(179,148,75,.72),0 8px 18px rgba(42,34,38,.16); }
 .color-wall-cell.is-drag-source { z-index:6; cursor:grabbing; opacity:.28; transform:scale(.92); box-shadow:0 0 0 2px rgba(179,148,75,.46); }
 .color-wall-cell.is-pressing { z-index:6; transform:translateY(-2px) scale(1.04); border-color:#b3944b; box-shadow:0 0 0 2px rgba(179,148,75,.42),0 8px 18px rgba(42,34,38,.14); }
@@ -2623,7 +2631,7 @@ body.home-focus #home .home-focus-exit { display: inline-flex; align-items: cent
     <div class="gallery-header">
       <div class="gallery-heading">
         <h1 id="galleryTitle">全部浏览</h1>
-        <span id="gallerySubtitle">左侧筛选与浏览 384 色 · 右侧查看单色详情与节气关联</span>
+        <span id="gallerySubtitle">筛选 384 色，点选查看单色详情与节气关联</span>
       </div>
       <div id="gallerySolarInfo" class="solar-term-info" style="font-size:0.78rem;color:#555;margin-right:12px;"></div>
       <div class="gallery-actions" style="display:flex;gap:10px;align-items:center;">
@@ -2685,9 +2693,9 @@ body.home-focus #home .home-focus-exit { display: inline-flex; align-items: cent
             <div class="gallery-inspector-heading">
               <div class="gallery-inspector-season" id="galleryDetailSeason"></div>
               <h2 id="galleryDetailName">选择一个颜色</h2>
-              <button type="button" class="gallery-inspector-hex gallery-inspector-hex-btn" id="galleryDetailMeta" onclick="copyGalleryColor()" title="点击色值复制">从左侧色卡开始探索</button>
+              <button type="button" class="gallery-inspector-hex gallery-inspector-hex-btn" id="galleryDetailMeta" onclick="copyGalleryColor()" title="点击色值复制">从色卡列表开始探索</button>
               <div class="gallery-inspector-actions">
-                <span class="gallery-inspector-hint">点击色值可复制 · 点击左侧色卡即可换背景</span>
+                <span class="gallery-inspector-hint">点击色值可复制 · 点击色卡即可换背景</span>
               </div>
             </div>
           </div>
@@ -2696,6 +2704,8 @@ body.home-focus #home .home-focus-exit { display: inline-flex; align-items: cent
             <div><span>HSL</span><strong id="galleryDetailHsl">—</strong></div>
             <div><span>色阶</span><strong id="galleryDetailTone">—</strong></div>
           </div>
+          <button type="button" class="gallery-inspector-more-toggle" id="galleryInspectorMoreToggle" aria-expanded="false" aria-controls="galleryInspectorMore" onclick="toggleGalleryInspectorMore()">展开颜色由来与配色关系</button>
+          <div class="gallery-inspector-more is-collapsed" id="galleryInspectorMore">
           <div class="gallery-inspector-notes">
             <div class="gallery-inspector-origin">
               <span class="gallery-note-label">颜色由来</span>
@@ -2716,6 +2726,7 @@ body.home-focus #home .home-focus-exit { display: inline-flex; align-items: cent
               <button type="button" class="gallery-blend-reset" id="galleryBlendReset" onclick="resetGalleryHarmony()" hidden>还原</button>
             </div>
             <div class="gallery-harmony-list" id="galleryHarmonyList"></div>
+          </div>
           </div>
         </section>
         <div id="solarSectionsInGallery" hidden></div>
@@ -2748,8 +2759,8 @@ body.home-focus #home .home-focus-exit { display: inline-flex; align-items: cent
               <button type="button" class="color-wall-reset" onclick="resetColorWallOrder()">还原顺序</button>
             </div>
           </div>
-          <p class="color-wall-drag-status" id="colorWallDragStatus" aria-live="polite">拖动色卡整理 · 落在色块上交换，落在缝隙中插入 · Ctrl/Cmd+点击多选，Shift+点击选连续范围</p>
-          <div id="colorWallGrid" class="color-wall-grid" role="group" aria-label="按整体亮度由左上至右下排列的 384 个正方形色块"></div>
+          <p class="color-wall-drag-status" id="colorWallDragStatus" aria-live="polite">拖动色卡整理 · 落在色块上交换，落在缝隙中插入 · Ctrl/Cmd+点击多选，Shift+点击选连续范围 · 聚焦色卡后按 M 键盘排序</p>
+          <div id="colorWallGrid" class="color-wall-grid" role="group" aria-label="按整体亮度由左上至右下排列的 384 个正方形色块；聚焦色卡后按 M 进入键盘排序"></div>
         </section>
         <aside class="color-wall-inspector" id="colorWallInspector" aria-live="polite" aria-labelledby="colorWallInspectorName">
           <button type="button" class="color-wall-mobile-summary" id="colorWallMobileToggle" aria-expanded="false" aria-controls="colorWallMobileDetails" aria-label="展开颜色详情" onclick="toggleColorWallMobileDetails()">
@@ -2761,7 +2772,7 @@ body.home-focus #home .home-focus-exit { display: inline-flex; align-items: cent
           <div class="color-wall-inspector-kicker">HEX 色号 · 当前选色</div>
           <div class="color-wall-inspector-swatch" id="colorWallDetailSwatch" aria-hidden="true"></div>
           <div class="color-wall-inspector-context" id="colorWallDetailContext"></div>
-          <h3 id="colorWallInspectorName">选择一个颜色</h3>
+          <h2 id="colorWallInspectorName">选择一个颜色</h2>
           <button type="button" class="color-wall-inspector-hex" id="colorWallDetailHex" onclick="copyColorWallColor()" title="点击色值复制">从色块开始探索</button>
           <div class="color-wall-inspector-facts">
             <div><span>RGB</span><strong id="colorWallDetailRgb">—</strong></div>
@@ -2825,7 +2836,7 @@ body.home-focus #home .home-focus-exit { display: inline-flex; align-items: cent
     </div>
     <!-- 配色板标签页 -->
     <div class="imm-left" id="immPalette" role="tabpanel" aria-labelledby="tabPalette paletteTitle" aria-hidden="true" style="display:none;padding-top:60px;flex-direction:column;height:calc(100vh - 60px);overflow:hidden;width:min(936px,calc(100vw - 32px));max-width:none;min-width:0;box-sizing:border-box;">
-      <h1 id="paletteTitle" class="visually-hidden">配色板</h1>
+      <h2 id="paletteTitle" class="visually-hidden">配色板</h2>
       <div id="palToolbar" class="pal-toolbar" style="flex-shrink:0;display:flex;justify-content:flex-start;align-items:flex-start;padding:10px 0 8px;">
         <div class="pal-toolbar-actions">
           <button class="imm-btn" style="font-size:0.85rem;padding:8px 18px;" onclick="randomPalette()">随机</button>
@@ -4209,7 +4220,144 @@ document.addEventListener('keydown', function(event) {
   if (event.key === 'Escape' && document.body.classList.contains('home-focus')) toggleHomeFocus(false);
 });
 
+/* === 深链路由：URL 记录当前视图，刷新与分享可直达 === */
+var deepLinkRouteState = { applying: false };
+
+function normalizeDeepLinkHex(value) {
+  var match = String(value || '').match(/#?([0-9a-f]{6})/i);
+  return match ? ('#' + match[1].toUpperCase()) : '';
+}
+
+function parseDeepLinkRoute() {
+  var raw = '';
+  try { raw = String(window.location.hash || ''); } catch (error) { return null; }
+  if (!raw || raw === '#') return null;
+  raw = raw.replace(/^#\/?/, '');
+  if (!raw) return null;
+  var parts = raw.split('/');
+  var head = String(parts[0] || '').toLowerCase();
+  var detail = '';
+  if (parts[1]) {
+    try { detail = decodeURIComponent(parts[1]); } catch (error) { detail = parts[1]; }
+  }
+  if (head === 'home') return { view: 'home' };
+  if (head === 'gallery') return { view: 'gallery', mode: 'gallery', hex: normalizeDeepLinkHex(detail) };
+  if (head === 'wall') return { view: 'gallery', mode: 'color-wall', hex: normalizeDeepLinkHex(detail) };
+  if (head === 'scene') return { view: 'immersive', mode: 'scene', name: detail };
+  if (head === 'solar') return { view: 'immersive', mode: 'solar', name: detail };
+  if (head === 'palette') return { view: 'immersive', mode: 'palette' };
+  return null;
+}
+
+function findGalleryRecordByHex(hex) {
+  var target = normalizeDeepLinkHex(hex);
+  if (!target) return null;
+  var records = getGalleryColorRecords();
+  for (var i = 0; i < records.length; i++) {
+    if (String(records[i].hex || '').toUpperCase() === target) return records[i];
+  }
+  return null;
+}
+
+function buildDeepLinkRoute() {
+  if (currentView === 'home') return window.location.hash ? '#/home' : '';
+  if (currentView === 'gallery') {
+    var base = galleryDisplayMode === 'color-wall' ? '#/wall' : '#/gallery';
+    var hex = gallerySelectedColor && gallerySelectedColor.hex ? normalizeDeepLinkHex(gallerySelectedColor.hex) : '';
+    return hex ? base + '/' + hex.replace('#', '') : base;
+  }
+  if (currentView === 'immersive') {
+    if (immCurrentTab === 'palette') return '#/palette';
+    if (immersiveMode === 'solar') {
+      var solarName = solarNames[currentSolarIdx];
+      return solarName ? '#/solar/' + encodeURIComponent(solarName) : '#/palette';
+    }
+    var sceneName = sceneNames[currentScene];
+    return sceneName ? '#/scene/' + encodeURIComponent(sceneName) : '#/palette';
+  }
+  return '';
+}
+
+function syncDeepLinkRoute(push) {
+  if (deepLinkRouteState.applying) return;
+  var next = buildDeepLinkRoute();
+  if (!next) return;
+  var current = '';
+  try { current = String(window.location.hash || ''); } catch (error) { current = ''; }
+  if (current === next) return;
+  try {
+    if (push) window.history.pushState(null, '', next);
+    else window.history.replaceState(null, '', next);
+  } catch (error) {
+    try { if (push) window.location.hash = next; } catch (error2) {}
+  }
+}
+
+function applyDeepLinkRoute(route) {
+  if (!route) return false;
+  deepLinkRouteState.applying = true;
+  var needsResync = false;
+  try {
+    if (route.view === 'home') {
+      showView('home');
+      return true;
+    }
+    if (route.view === 'gallery') {
+      showView('gallery');
+      if (route.mode === 'color-wall') renderColorWallViewDirect();
+      else renderGalleryViewDirect();
+      if (route.hex) {
+        var record = findGalleryRecordByHex(route.hex);
+        if (record) selectGalleryColor(record.term, record.name, record.hex, null, record);
+        else needsResync = true;
+      }
+      return true;
+    }
+    if (route.view === 'immersive') {
+      if (route.mode === 'palette') {
+        var initialScene = (typeof currentScene === 'number' && currentScene >= 0 && currentScene < sceneNames.length) ? currentScene : 0;
+        if (currentView !== 'immersive') openScene(initialScene);
+        switchImmTab('palette');
+        return true;
+      }
+      if (route.mode === 'solar') {
+        var solarIdx = solarNames.indexOf(route.name);
+        if (solarIdx < 0) needsResync = true;
+        previewSolarInImmersive(solarIdx >= 0 ? solarIdx : 0);
+        return true;
+      }
+      var sceneIdx = sceneNames.indexOf(route.name);
+      if (sceneIdx < 0) needsResync = true;
+      openScene(sceneIdx >= 0 ? sceneIdx : 0);
+      return true;
+    }
+  } finally {
+    deepLinkRouteState.applying = false;
+    if (needsResync) syncDeepLinkRoute(false);
+  }
+  return false;
+}
+
+function initDeepLinkRoute() {
+  var route = parseDeepLinkRoute();
+  if (route) {
+    applyDeepLinkRoute(route);
+    return;
+  }
+  syncDeepLinkRoute(false);
+}
+
+window.addEventListener('hashchange', function() {
+  var route = parseDeepLinkRoute();
+  if (!route) {
+    syncDeepLinkRoute(false);
+    return;
+  }
+  applyDeepLinkRoute(route);
+});
+
 function showView(name) {
+  if (name !== 'gallery' && colorWallKeyboardMove) finishColorWallKeyboardMove(true);
   if (name !== 'gallery' && typeof cancelGalleryModeTransition === 'function') cancelGalleryModeTransition();
   if (name !== 'home' && typeof dismissColorEntrance === 'function' && colorEntranceState && colorEntranceState.active) dismissColorEntrance(true);
   if (name !== 'home') stopHomeSolarEffect();
@@ -4231,6 +4379,7 @@ function showView(name) {
     }
   }
   if (name === 'home') { updateHomeMotionUi(); window.setTimeout(startHomeSolarEffect, 0); }
+  syncDeepLinkRoute(true);
 }
 
 function goHome() { if (isAutoPlaying) stopAutoPlay(); renderSolarHome(); renderSolarTermInfo(); showView('home'); isTourMode = false; var hb = document.getElementById('homeBg'); if (hb) { hb.style.background = defaultSolarBg; hb.style.backgroundSize = 'cover'; } var ic = getCurrentSolarTerm(); var cc = SOLAR_16_COLORS[ic.current]; updateHomeTextColors(cc[0].hex); }
@@ -4250,6 +4399,7 @@ function cancelGalleryModeTransition() {
 
 function setGalleryDisplayMode(mode) {
   var isWall = mode === 'color-wall';
+  if (colorWallKeyboardMove && galleryDisplayMode === 'color-wall' && !isWall) finishColorWallKeyboardMove(true);
   galleryDisplayMode = isWall ? 'color-wall' : 'gallery';
   var gallery = document.getElementById('gallery');
   var modeMount = document.getElementById('galleryColorWallMode');
@@ -4264,7 +4414,7 @@ function setGalleryDisplayMode(mode) {
   }
   setColorWallBackground(getGalleryBackgroundValue());
   if (title) title.textContent = isWall ? '色号长廊' : '全部浏览';
-  if (subtitle) subtitle.textContent = isWall ? '按整体亮度浏览 384 色 · 拖动色块整理顺序' : '左侧筛选与浏览 384 色 · 右侧查看单色详情与节气关联';
+  if (subtitle) subtitle.textContent = isWall ? '按整体亮度浏览 384 色 · 拖动色块整理顺序' : '筛选 384 色，点选查看单色详情与节气关联';
   if (modeMount) modeMount.setAttribute('aria-hidden', isWall ? 'false' : 'true');
   if (label) label.textContent = isWall ? '全部浏览' : '色号长廊';
   if (randomButton) {
@@ -4279,6 +4429,7 @@ function setGalleryDisplayMode(mode) {
     button.setAttribute('aria-label', isWall ? '切换到全部浏览' : '切换到色号长廊');
     button.title = isWall ? '切换到全部浏览' : '切换到色号长廊';
   }
+  syncDeepLinkRoute(false);
 }
 
 function renderGalleryViewDirect() {
@@ -4426,6 +4577,7 @@ function nextScene() {
     setCyclePosition(nextGroup, 0);
   }
   renderImmersive();
+  syncDeepLinkRoute(false);
 }
 
 function prevScene() {
@@ -4440,6 +4592,7 @@ function prevScene() {
     setCyclePosition(prevGroup, maxIdx);
   }
   renderImmersive();
+  syncDeepLinkRoute(false);
 }
 
 function updateImmersiveTextColors(bgHex) {
@@ -5532,7 +5685,7 @@ function renderColorWallGrid(records) {
     var reorderClass = colorWallSwapPair && (colorWallSwapPair.source === record.uid || colorWallSwapPair.target === record.uid) ? ' is-reordered' : '';
     var multiSelected = selectedUids.indexOf(record.uid) !== -1;
     var selectionClass = multiSelected ? ' is-multi-selected' : '';
-    html += '<button type="button" class="color-wall-cell' + reorderClass + selectionClass + '" data-tone="' + tone + '" data-gallery-color-id="' + record.uid + '" aria-pressed="' + (gallerySelectedColor && gallerySelectedColor.uid === record.uid ? 'true' : 'false') + '" data-multi-selected="' + (multiSelected ? 'true' : 'false') + '" aria-label="色系第' + String(i + 1).padStart(3, '0') + ' 色 ' + label + '；可拖动，Ctrl 或 Command 点击可多选，Shift 点击可选连续范围" title="点击查看 · 拖动整理 · Ctrl/Cmd+点击多选 · Shift+点击选连续范围 · ' + label + '" style="--wall-color:' + record.hex + ';--wall-ink:' + ink + ';">' +
+    html += '<button type="button" class="color-wall-cell' + reorderClass + selectionClass + '" data-tone="' + tone + '" data-gallery-color-id="' + record.uid + '" aria-pressed="' + (gallerySelectedColor && gallerySelectedColor.uid === record.uid ? 'true' : 'false') + '" data-multi-selected="' + (multiSelected ? 'true' : 'false') + '" aria-label="色系第' + String(i + 1).padStart(3, '0') + ' 色 ' + label + '；可拖动，Ctrl 或 Command 点击可多选，Shift 点击可选连续范围，按 M 可键盘排序" title="点击查看 · 拖动整理 · Ctrl/Cmd+点击多选 · Shift+点击选连续范围 · 按 M 键盘排序 · ' + label + '" style="--wall-color:' + record.hex + ';--wall-ink:' + ink + ';">' +
       '<span class="color-wall-cell-selected-mark" aria-hidden="true">✓</span><span class="color-wall-cell-meta"><span class="color-wall-cell-name">' + record.name + '</span><span class="color-wall-cell-hex">' + record.hex + '</span></span>' +
       '</button>';
   }
@@ -5544,18 +5697,138 @@ function renderColorWallGrid(records) {
   colorWallSwapPair = null;
 }
 
+var colorWallKeyboardMove = null;
+
+function getColorWallColumnCount() {
+  var grid = document.getElementById('colorWallGrid');
+  if (!grid || !window.getComputedStyle) return 1;
+  var template = window.getComputedStyle(grid).gridTemplateColumns || '';
+  var count = template.split(/\s+/).filter(function(part) { return part && part !== 'none'; }).length;
+  return count > 0 ? count : 1;
+}
+
+function focusColorWallCell(uid) {
+  var grid = document.getElementById('colorWallGrid');
+  if (!grid) return;
+  var cells = grid.querySelectorAll('.color-wall-cell');
+  for (var i = 0; i < cells.length; i++) cells[i].classList.remove('is-keyboard-focus');
+  var cell = grid.querySelector('.color-wall-cell[data-gallery-color-id="' + uid + '"]');
+  if (!cell) return;
+  if (colorWallKeyboardMove && colorWallKeyboardMove.uid === uid) cell.classList.add('is-keyboard-focus');
+  try { cell.focus({ preventScroll: true }); } catch (error) { cell.focus(); }
+}
+
+function setColorWallKeyboardMode(active, message) {
+  var grid = document.getElementById('colorWallGrid');
+  if (grid) {
+    grid.classList.toggle('is-keyboard-moving', !!active);
+    grid.setAttribute('aria-label', active
+      ? '键盘排序中：方向键移动当前色卡，Home 或 End 移到首尾，回车确认，Esc 还原'
+      : '按整体亮度由左上至右下排列的 384 个正方形色块；聚焦色卡后按 M 进入键盘排序');
+  }
+  if (typeof message === 'string' && message) setColorWallDragStatus(message);
+}
+
+function startColorWallKeyboardMove(uid) {
+  var records = getColorWallVisibleOrderedRecords();
+  var index = -1;
+  for (var i = 0; i < records.length; i++) {
+    if (records[i].uid === uid) { index = i; break; }
+  }
+  if (index < 0) return;
+  if (!colorWallManualOrder) {
+    colorWallManualOrder = getColorWallDisplayOrder(getGalleryColorRecords()).map(function(record) { return record.uid; });
+  }
+  colorWallKeyboardMove = {
+    uid: uid,
+    originalOrder: colorWallManualOrder.slice(),
+    originalIndex: index
+  };
+  setColorWallKeyboardMode(true, '键盘排序：方向键移动「' + records[index].name + '」，回车确认，Esc 还原');
+  focusColorWallCell(uid);
+}
+
+function moveColorWallKeyboardCard(delta) {
+  if (!colorWallKeyboardMove) return;
+  var records = getColorWallVisibleOrderedRecords();
+  var currentIndex = -1;
+  for (var i = 0; i < records.length; i++) {
+    if (records[i].uid === colorWallKeyboardMove.uid) { currentIndex = i; break; }
+  }
+  if (currentIndex < 0) return;
+  var targetIndex = Math.max(0, Math.min(records.length - 1, currentIndex + delta));
+  if (targetIndex === currentIndex) {
+    setColorWallDragStatus(delta < 0 ? '已经到第一张，继续按不会移动' : '已经到最后一张，继续按不会移动');
+    return;
+  }
+  var uid = colorWallKeyboardMove.uid;
+  var insertIndex = delta > 0 ? targetIndex + 1 : targetIndex;
+  var anchorRecord = records[Math.min(records.length - 1, insertIndex)];
+  var targetUid = anchorRecord ? anchorRecord.uid : null;
+  moveColorWallCardsToIndex([uid], insertIndex, records, targetUid);
+  focusColorWallCell(uid);
+  var moved = getColorWallVisibleOrderedRecords();
+  var newIndex = -1;
+  for (var k = 0; k < moved.length; k++) {
+    if (moved[k].uid === uid) { newIndex = k; break; }
+  }
+  if (newIndex >= 0) setColorWallDragStatus('第 ' + (newIndex + 1) + ' / ' + moved.length + ' 张 · 方向键继续移动，回车确认，Esc 还原');
+}
+
+function finishColorWallKeyboardMove(commit) {
+  if (!colorWallKeyboardMove) return;
+  var uid = colorWallKeyboardMove.uid;
+  if (!commit) {
+    colorWallManualOrder = colorWallKeyboardMove.originalOrder;
+    colorWallReflowSnapshot = captureColorWallGridRects();
+    colorWallSwapPair = null;
+    renderColorWallPage();
+    setColorWallDragStatus('已还原键盘排序前的位置');
+  } else {
+    setColorWallDragStatus('已确认新的色卡顺序');
+  }
+  colorWallKeyboardMove = null;
+  setColorWallKeyboardMode(false, null);
+  focusColorWallCell(uid);
+}
+
 function bindColorWallDragCells(grid) {
   var cells = grid.querySelectorAll('.color-wall-cell');
   for (var i = 0; i < cells.length; i++) {
     var cell = cells[i];
     cell.addEventListener('pointerdown', startColorWallDrag);
     cell.addEventListener('click', function(event) {
+      if (colorWallKeyboardMove) {
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
       if (Date.now() < colorWallSuppressClickUntil) {
         event.preventDefault();
         event.stopPropagation();
         return;
       }
       handleColorWallCellClick(event, this);
+    });
+    cell.addEventListener('keydown', function(event) {
+      var uid = Number(this.getAttribute('data-gallery-color-id'));
+      var key = event.key;
+      if (key === 'm' || key === 'M') {
+        event.preventDefault();
+        if (colorWallKeyboardMove) finishColorWallKeyboardMove(true);
+        startColorWallKeyboardMove(uid);
+        return;
+      }
+      if (!colorWallKeyboardMove || colorWallKeyboardMove.uid !== uid) return;
+      var columns = getColorWallColumnCount();
+      if (key === 'ArrowRight') { event.preventDefault(); moveColorWallKeyboardCard(1); }
+      else if (key === 'ArrowLeft') { event.preventDefault(); moveColorWallKeyboardCard(-1); }
+      else if (key === 'ArrowDown') { event.preventDefault(); moveColorWallKeyboardCard(columns); }
+      else if (key === 'ArrowUp') { event.preventDefault(); moveColorWallKeyboardCard(-columns); }
+      else if (key === 'Home') { event.preventDefault(); moveColorWallKeyboardCard(-Number.MAX_SAFE_INTEGER); }
+      else if (key === 'End') { event.preventDefault(); moveColorWallKeyboardCard(Number.MAX_SAFE_INTEGER); }
+      else if (key === 'Enter') { event.preventDefault(); finishColorWallKeyboardMove(true); }
+      else if (key === 'Escape') { event.preventDefault(); finishColorWallKeyboardMove(false); }
     });
   }
 }
@@ -6035,7 +6308,7 @@ function renderGalleryInspector(record) {
     if (swatch) swatch.style.background = 'linear-gradient(135deg,#eee,#ddd)';
     if (season) season.textContent = '';
     if (title) title.textContent = '选择一个颜色';
-    if (meta) meta.textContent = '从左侧色卡开始探索';
+    if (meta) meta.textContent = '从色卡列表开始探索';
     if (rgbEl) rgbEl.textContent = '—';
     if (hslEl) hslEl.textContent = '—';
     if (toneEl) toneEl.textContent = '—';
@@ -6061,7 +6334,7 @@ function renderGalleryInspector(record) {
   if (hslEl) hslEl.textContent = hsl.h + '°, ' + hsl.s + '%, ' + hsl.l + '%';
   if (toneEl) toneEl.textContent = record.tone + ' · 节气第 ' + (record.index + 1) + ' 色 · 全部第 ' + (record.globalIndex || (record.uid + 1)) + ' 色';
   if (descEl) descEl.textContent = record.desc || '二十四节气传统色的当代表达。';
-  if (usageEl) usageEl.textContent = record.tone + '适合与同一节气的左侧色卡组合，点击左侧色卡即可切换背景。';
+  if (usageEl) usageEl.textContent = record.tone + '适合与同一节气的其他色卡组合，点击色卡即可切换背景。';
   if (originEl) originEl.textContent = getGalleryColorOrigin(record);
   renderGalleryHarmony(record);
 }
@@ -6110,6 +6383,21 @@ function revealGalleryInspector() {
   }, reduceMotion ? 0 : 420);
 }
 
+function setGalleryInspectorMore(open) {
+  var more = document.getElementById('galleryInspectorMore');
+  var toggle = document.getElementById('galleryInspectorMoreToggle');
+  if (!more || !toggle) return;
+  more.classList.toggle('is-collapsed', !open);
+  toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+  toggle.textContent = open ? '收起颜色由来与配色关系' : '展开颜色由来与配色关系';
+}
+
+function toggleGalleryInspectorMore() {
+  var more = document.getElementById('galleryInspectorMore');
+  if (!more) return;
+  setGalleryInspectorMore(more.classList.contains('is-collapsed'));
+}
+
 function getGalleryFilterActive() {
   return gallerySeasonFilter !== 'all' || galleryTermFilter !== 'all' || !!String(gallerySearchQuery || '').trim();
 }
@@ -6147,6 +6435,7 @@ function selectGalleryColor(term, name, hex, button, record) {
   updateGalleryMobilePick(selected);
   var result = document.getElementById('galleryResultCount');
   if (result) result.textContent = getGalleryResultCountText(getGalleryVisibleColorRecords());
+  syncDeepLinkRoute(false);
 }
 
 function copyGalleryColor() {
@@ -6163,6 +6452,7 @@ function closeGalleryColorDetail() {
   gallerySelectedColor = null;
   galleryBlendPreview = null;
   renderGalleryInspector(null);
+  syncDeepLinkRoute(false);
 }
 
 function toggleGalleryInspectorFullscreen() {
@@ -6812,6 +7102,7 @@ function switchImmTab(tab) {
     window.skipBgUpdate = false;
     renderImmersive();
   }
+  syncDeepLinkRoute(false);
 }
 
 function resetPalette() {
@@ -7265,6 +7556,7 @@ function initColorEntrance() {
   var shards = document.getElementById('colorEntranceShards');
   var paperFan = document.getElementById('colorEntrancePaperFan');
   if (!root || !spectrum || !ribbon || !shards || !paperFan) return;
+  if (parseDeepLinkRoute()) { hideColorEntranceWithoutPlayback(root); return; }
   var reducedMotion = false;
   try { reducedMotion = !!prefersReducedMotion(); } catch (error) { reducedMotion = true; }
   if (reducedMotion || !canPlayColorEntrance()) { hideColorEntranceWithoutPlayback(root); return; }
@@ -7382,6 +7674,7 @@ updateHomeTextColors(_initColors[0].hex);
 updateHomeMotionUi();
 startHomeSolarEffect();
 initColorEntrance();
+initDeepLinkRoute();
 </script>
 </body>
 </html>
