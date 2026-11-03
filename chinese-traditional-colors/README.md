@@ -91,8 +91,15 @@ chinese-traditional-colors/
 ├─ meta.json                  # 仓库首页使用的项目简介
 ├─ LICENSE                   # Apache-2.0 许可证
 └─ docs/
-   ├─ 颜色整理.txt            # 384 色资料与 AI 使用模板
-   └─ future-weather-effects.md # 暂不启用的天气方案记录
+   ├─ 颜色整理.txt              # 742 色原始整理与 AI 使用模板
+   ├─ 中国传统色742色-色号表.md # 742 色总表（名称、色号、分组）
+   ├─ 742-color-master-list.md   # 742 色主清单
+   ├─ 742-color-harmony.md       # 742 色配色组合（Markdown）
+   ├─ 742-color-harmony.csv      # 742 色配色组合（CSV）
+   ├─ 742-color-source-notes.md  # 742 色的来源与口径说明
+   ├─ future-weather-effects.md  # 暂不启用的天气方案记录
+   ├─ LICENSE-742-source-MIT.txt # 742 色资料的上游 MIT 许可
+   └─ reference-zhongguo-traditional-colors-explorer.md # 上游参考页面存档
 ```
 
 当前项目刻意保持单文件，便于双击打开、离线分享和复制到其他网站。修改页面时，优先在 `index.html` 内完成，不要随意拆分资源，否则可能影响 `file://` 本地打开。
