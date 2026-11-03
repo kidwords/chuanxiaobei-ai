@@ -13,7 +13,7 @@
     --ink-800:#080b13;
     --text:#e9eef7;
     --muted:#93a0b8;
-    --faint:#63708a;
+    --faint:#8492ad;
     --aqua:#6fe7ff;
     --violet:#b18cff;
     --rose:#ff7bc0;
@@ -141,12 +141,15 @@
     display:inline-flex; align-items:center; gap:7px;
     padding:6px 12px;
     border-radius:999px;
-    border:1px solid rgba(255,255,255,.1);
-    background:rgba(255,255,255,.04);
-    color:var(--muted);
+    border:1px solid rgba(255,255,255,.13);
+    background:rgba(6,10,19,.66);
+    -webkit-backdrop-filter:blur(14px) saturate(1.2);
+    backdrop-filter:blur(14px) saturate(1.2);
+    color:#c2cee4;
     font-size:12px;
     letter-spacing:.04em;
     white-space:nowrap;
+    text-shadow:0 1px 2px rgba(3,5,10,.7);
   }
   .chip strong{ color:var(--text); font-weight:600; }
 
@@ -154,14 +157,17 @@
     display:inline-flex; align-items:center; gap:8px;
     padding:8px 16px;
     border-radius:999px;
-    border:1px solid rgba(255,255,255,.14);
-    background:rgba(255,255,255,.05);
+    border:1px solid rgba(255,255,255,.16);
+    background:rgba(6,10,19,.72);
+    -webkit-backdrop-filter:blur(14px) saturate(1.2);
+    backdrop-filter:blur(14px) saturate(1.2);
     color:var(--text);
     font-size:13px;
     text-decoration:none;
+    text-shadow:0 1px 2px rgba(3,5,10,.7);
     transition:background .22s var(--ease), border-color .22s var(--ease), transform .22s var(--ease);
   }
-  .home-link:hover{ background:rgba(255,255,255,.1); border-color:rgba(255,255,255,.24); transform:translateY(-1px); }
+  .home-link:hover{ background:rgba(18,26,42,.86); border-color:rgba(255,255,255,.28); transform:translateY(-1px); }
   .home-link svg{ width:14px; height:14px; opacity:.75; }
 
   /* ============ 标题区 ============ */
@@ -508,6 +514,15 @@
     color:#c6d2e6;
   }
 
+  /* 四个开关两列排，省一行高度，保证面板在 900px 视口里不用滚动就能看全 */
+  .switch-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    column-gap:16px;
+  }
+  .switch-grid .switch-row{ gap:8px; }
+  .switch-grid .switch-row:nth-child(n+3){ border-bottom:0; padding-bottom:0; }
+
   .switch{
     position:relative;
     flex:0 0 auto;
@@ -598,14 +613,21 @@
     display:flex;
     align-items:center;
     gap:14px;
+    padding:7px 14px;
+    border-radius:999px;
+    border:1px solid rgba(255,255,255,.12);
+    background:rgba(5,8,15,.70);
+    -webkit-backdrop-filter:blur(14px) saturate(1.2);
+    backdrop-filter:blur(14px) saturate(1.2);
     font-family:var(--mono);
     font-size:10px;
     letter-spacing:.14em;
     text-transform:uppercase;
     color:var(--faint);
     pointer-events:none;
+    text-shadow:0 1px 2px rgba(3,5,10,.8);
   }
-  .hud b{ color:var(--muted); font-weight:500; letter-spacing:.06em; }
+  .hud b{ color:#d5dfef; font-weight:500; letter-spacing:.06em; }
 
   .drag-hint{
     position:absolute;
@@ -613,11 +635,16 @@
     bottom:26px;
     transform:translateX(-50%);
     z-index:5;
+    padding:5px 12px;
+    border-radius:999px;
+    background:rgba(5,8,15,.58);
+    -webkit-backdrop-filter:blur(12px);
+    backdrop-filter:blur(12px);
     font-family:var(--mono);
     font-size:10px;
     letter-spacing:.2em;
     text-transform:uppercase;
-    color:rgba(147,160,184,.5);
+    color:rgba(190,203,226,.82);
     pointer-events:none;
     white-space:nowrap;
   }
@@ -831,7 +858,7 @@
     color:#a9c6e6;
     tab-size:2;
   }
-  .code-block .c{ color:#5a6c88; }
+  .code-block .c{ color:#8595b8; }
   .code-block .p{ color:#9fe0ff; }
   .code-block .v{ color:#ffcf8f; }
 
@@ -939,7 +966,7 @@
       right:10px;
       bottom:calc(10px + env(safe-area-inset-bottom, 0px));
       width:auto;
-      max-height:min(76dvh,620px);
+      max-height:min(84dvh,700px);
       border-radius:20px;
       transform:translateY(calc(100% + 22px));
       opacity:0;
@@ -954,8 +981,9 @@
     }
     .panel-close{ display:inline-flex; }
     .panel-head{ padding:16px 16px 0; }
-    .panel-body{ padding:14px 16px 16px; }
+    .panel-body{ padding:12px 16px 14px; }
     .panel-foot{ padding:10px 16px 14px; }
+    .group{ margin-top:10px; }
 
     .notes-head{ grid-template-columns:1fr; gap:20px; align-items:start; }
     .cards{ grid-template-columns:1fr; }
@@ -1110,19 +1138,26 @@
       <div class="group">
         <div class="group-title">调试</div>
 
-        <div class="switch-row">
-          <span class="label">深度排序</span>
-          <button class="switch" id="sortToggle" type="button" role="switch" aria-checked="true" aria-label="深度排序：关掉看看透明混合会怎样"></button>
-        </div>
+        <div class="switch-grid">
+          <div class="switch-row">
+            <span class="label">深度排序</span>
+            <button class="switch" id="sortToggle" type="button" role="switch" aria-checked="true" aria-label="深度排序：关掉看看透明混合会怎样"></button>
+          </div>
 
-        <div class="switch-row">
-          <span class="label">原始泼溅点</span>
-          <button class="switch" id="pointToggle" type="button" role="switch" aria-checked="false" aria-label="显示高斯本身，而不是连成的面"></button>
-        </div>
+          <div class="switch-row">
+            <span class="label">原始泼溅点</span>
+            <button class="switch" id="pointToggle" type="button" role="switch" aria-checked="false" aria-label="显示高斯本身，而不是连成的面"></button>
+          </div>
 
-        <div class="switch-row">
-          <span class="label">自动旋转</span>
-          <button class="switch" id="rotateToggle" type="button" role="switch" aria-checked="true" aria-label="自动旋转，尊重系统的「减少动态效果」"></button>
+          <div class="switch-row">
+            <span class="label">自动旋转</span>
+            <button class="switch" id="rotateToggle" type="button" role="switch" aria-checked="true" aria-label="自动旋转，尊重系统的「减少动态效果」"></button>
+          </div>
+
+          <div class="switch-row">
+            <span class="label">自动画质</span>
+            <button class="switch" id="qualityToggle" type="button" role="switch" aria-checked="true" aria-label="按实际帧率自动降低分辨率与泼溅密度"></button>
+          </div>
         </div>
       </div>
     </div>
@@ -1298,7 +1333,8 @@
     bloom: 0.9,
     sort: true,
     points: false,
-    autoRotate: !reduceMotion
+    autoRotate: !reduceMotion,
+    autoQuality: true
   };
 
   var params = Object.assign({}, DEFAULTS);
@@ -1656,6 +1692,7 @@
     'uniform sampler2D uCol;',
     'uniform int uTexW;',
     'uniform int uOrderW;',
+    'uniform int uStride;',
     'uniform float uDensity;',
     'uniform float uScaleMul;',
     'uniform int uPointMode;',
@@ -1675,7 +1712,7 @@
     '    vec2(-1.0,-1.0), vec2(1.0,-1.0), vec2(-1.0,1.0),',
     '    vec2(1.0,-1.0), vec2(1.0,1.0), vec2(-1.0,1.0));',
     '  vec2 corner = C[gl_VertexID];',
-    '  ivec2 ot = ivec2(gl_InstanceID % uOrderW, gl_InstanceID / uOrderW);',
+    '  ivec2 ot = ivec2((gl_InstanceID * uStride) % uOrderW, (gl_InstanceID * uStride) / uOrderW);',
     '  int sid = int(texelFetch(uOrder, ot, 0).r);',
     '  ivec2 st = ivec2(sid % uTexW, sid / uTexW);',
     '  vec4 p0 = texelFetch(uPos, st, 0);',
@@ -2056,7 +2093,7 @@
 
   function resize() {
     var rect = canvas.getBoundingClientRect();
-    var dpr = Math.min(window.devicePixelRatio || 1, 1.5) * quality;
+    var dpr = Math.min(window.devicePixelRatio || 1, 1.35) * quality;
     W = Math.max(320, Math.round(rect.width * dpr));
     H = Math.max(240, Math.round(rect.height * dpr));
     DPR = dpr;
@@ -2073,6 +2110,19 @@
   }
 
   var quality = 1;
+  var stride = 1;
+  var qLevel = 0;
+  var QUALITY_STEPS = [1, 0.9, 0.8, 0.7, 0.62];
+  var STRIDE_STEPS = [1, 1, 1, 2, 2];
+
+  function applyQualityLevel() {
+    var nextQ = QUALITY_STEPS[qLevel];
+    stride = STRIDE_STEPS[qLevel];
+    if (Math.abs(nextQ - quality) > 0.001) {
+      quality = nextQ;
+      resize();
+    }
+  }
 
   window.addEventListener('resize', function () {
     clearTimeout(resize._t);
@@ -2134,9 +2184,15 @@
   var lastTs = performance.now();
   var frames = 0, fpsAcc = 0, fpsTimer = 0;
   var shownFps = 0;
+  var paused = false, rafId = 0;
+  var camSig = { theta: -999, phi: -999, dist: -999 };
+  var sortedOnce = false, sortRuns = 0, frameCount = 0;
 
   function step(ts) {
-    var dt = Math.min(0.05, (ts - lastTs) / 1000);
+    if (paused) { rafId = 0; return; }
+    var realMs = Math.max(0, ts - lastTs);
+    /* 帧时长夹紧只用于动画平滑；统计与自适应都用真实耗时，否则卡到 2fps 时会被低估十倍 */
+    var dt = Math.min(0.05, realMs / 1000);
     lastTs = ts;
 
     if (params.autoRotate && !drag.active) {
@@ -2144,6 +2200,12 @@
     }
 
     cam.dist += (params.dist - cam.dist) * Math.min(1, dt * 8);
+
+    /* 相机没动就不用重排（静态构图下这是最省的一刀） */
+    var moving = !sortedOnce ||
+      Math.abs(cam.theta - camSig.theta) > 1e-5 ||
+      Math.abs(cam.phi - camSig.phi) > 1e-5 ||
+      Math.abs(cam.dist - camSig.dist) > 1e-4;
 
     var aspect = W / H;
     var frame = aspect < 1 ? clamp(Math.pow(0.88 / aspect, 0.78), 1, 1.9) : 1;
@@ -2161,7 +2223,12 @@
     var view = lookAt(eye, cam.target, up);
     var proj = perspective(0.80, aspect, 0.1, 40);
 
-    if (params.sort) sortSplats(eye, fwd);
+    if (params.sort && moving) {
+      sortSplats(eye, fwd);
+      camSig.theta = cam.theta; camSig.phi = cam.phi; camSig.dist = cam.dist;
+      sortedOnce = true;
+      sortRuns++;
+    }
 
     /* --- 场景 --- */
     gl.bindFramebuffer(gl.FRAMEBUFFER, sceneRT.fbo);
@@ -2198,6 +2265,7 @@
     gl.uniform2f(splatProg.u.uViewport, W, H);
     gl.uniform1i(splatProg.u.uTexW, TEX_W);
     gl.uniform1i(splatProg.u.uOrderW, ORDER_W);
+    gl.uniform1i(splatProg.u.uStride, stride);
     gl.uniform1f(splatProg.u.uDensity, params.density);
     gl.uniform1f(splatProg.u.uScaleMul, params.size);
     gl.uniform1i(splatProg.u.uPointMode, params.points ? 1 : 0);
@@ -2212,7 +2280,7 @@
 
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, COUNT);
+    gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, Math.ceil(COUNT / stride));
     gl.disable(gl.BLEND);
 
     /* --- bloom --- */
@@ -2268,33 +2336,69 @@
 
     /* --- 统计 --- */
     frames++;
-    fpsAcc += dt;
-    fpsTimer += dt;
+    frameCount++;
+    fpsAcc += realMs / 1000;
+    fpsTimer += realMs / 1000;
     if (fpsTimer > 0.5) {
       shownFps = Math.round(frames / fpsAcc);
       frames = 0; fpsAcc = 0; fpsTimer = 0;
       updateStats();
-      adaptQuality(shownFps);
+      adaptQuality(realMs, ts);
     }
 
-    requestAnimationFrame(step);
+    rafId = requestAnimationFrame(step);
   }
 
   /* ---------------- 自适应画质 ---------------- */
 
-  var lowStreak = 0, qualityLocked = false;
+  var emaMs = 16.7, lastAdapt = 0, warmFrom = 0;
 
-  function adaptQuality(fps) {
-    if (qualityLocked) return;
-    if (fps < 42 && quality > 0.62) {
-      lowStreak++;
-      if (lowStreak >= 3) {
-        quality = Math.max(0.62, quality - 0.16);
-        lowStreak = 0;
-        resize();
-      }
-    } else {
-      lowStreak = 0;
+  function adaptQuality(frameMs, now) {
+    if (!params.autoQuality) return;
+    /* 首帧含着色器编译与纹理上传，别让这段噪声把画质先降一级 */
+    if (!warmFrom) { warmFrom = now; return; }
+    if (now - warmFrom < 1500) return;
+    emaMs = emaMs * 0.82 + frameMs * 0.18;
+    if (now - lastAdapt < 850) return;
+    if (emaMs > 1000 / 48 && qLevel < QUALITY_STEPS.length - 1) {
+      qLevel++;
+      applyQualityLevel();
+      lastAdapt = now;
+    } else if (emaMs < 1000 / 58 && qLevel > 0) {
+      qLevel--;
+      applyQualityLevel();
+      lastAdapt = now;
+    }
+  }
+
+  /* ---------------- 离屏 / 后台暂停 ---------------- */
+
+  function resume() {
+    if (!paused) return;
+    paused = false;
+    lastTs = performance.now();
+    if (!rafId) rafId = requestAnimationFrame(step);
+  }
+
+  function pause() {
+    paused = true;
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+  }
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) pause(); else resume();
+  });
+
+  if ('IntersectionObserver' in window) {
+    var stageEl = document.getElementById('stage');
+    if (stageEl) {
+      new IntersectionObserver(function (rows) {
+        var visible = rows.some(function (r) { return r.isIntersecting; });
+        if (visible && !document.hidden) resume(); else pause();
+      }, { threshold: 0.01 }).observe(stageEl);
     }
   }
 
@@ -2417,10 +2521,18 @@
   }
 
   bindSwitch('sortToggle', 'sort', function (on) {
+    /* 重新开启时把排序状态清掉，否则「相机没动就不重排」会让它停在未排序的恒等顺序上 */
+    sortedOnce = false;
     if (!on) identityOrder();
   });
   bindSwitch('pointToggle', 'points');
   bindSwitch('rotateToggle', 'autoRotate');
+  bindSwitch('qualityToggle', 'autoQuality', function () {
+    qLevel = 0;
+    applyQualityLevel();
+    emaMs = 16.7;
+    warmFrom = 0;
+  });
 
   $('resetBtn').addEventListener('click', function () {
     Object.assign(params, DEFAULTS);
@@ -2435,6 +2547,12 @@
     $('sortToggle').setAttribute('aria-checked', params.sort ? 'true' : 'false');
     $('pointToggle').setAttribute('aria-checked', 'false');
     $('rotateToggle').setAttribute('aria-checked', params.autoRotate ? 'true' : 'false');
+    $('qualityToggle').setAttribute('aria-checked', params.autoQuality ? 'true' : 'false');
+    qLevel = 0;
+    applyQualityLevel();
+    emaMs = 16.7;
+    warmFrom = 0;
+    sortedOnce = false;
     if (!params.sort) identityOrder();
   });
 
@@ -2508,6 +2626,7 @@
   $('sortToggle').setAttribute('aria-checked', 'true');
   $('pointToggle').setAttribute('aria-checked', 'false');
   $('rotateToggle').setAttribute('aria-checked', params.autoRotate ? 'true' : 'false');
+  $('qualityToggle').setAttribute('aria-checked', params.autoQuality ? 'true' : 'false');
 
   initRanges();
   resize();
@@ -2522,6 +2641,14 @@
         fps: shownFps,
         sortMs: Number(sortMs.toFixed(2)),
         drawn: Math.round(COUNT * params.density),
+        stride: stride,
+        quality: Number(quality.toFixed(2)),
+        autoQuality: params.autoQuality,
+        paused: paused,
+        sortRuns: sortRuns,
+        frames: frameCount,
+        autoRotate: params.autoRotate,
+        sort: params.sort,
         width: W,
         height: H,
         float: floatOK,
