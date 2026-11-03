@@ -387,18 +387,24 @@ body[data-home-motion="off"] .cover h1 strong { animation: none !important; }
 .cover { text-align: center; padding: 2rem 0 2.5rem; }
 .cover h1 {
   font-size: 2.6rem; font-weight: 200; letter-spacing: 0.12em;
-  margin-bottom: 0.5rem; color: #1a1a1a;
+  margin-bottom: 0.5rem; color: var(--home-ink);
 }
 .cover h1 strong {
   font-weight: 700;
-  background: linear-gradient(115deg, #fff799 0%, #f3a694 8%, #d12920 16%, #e18a3b 24%, #f7d154 32%, #c67915 40%, #4c8045 48%, #3d8e86 56%, #00a6a6 64%, #3271ae 72%, #9b8ea9 80%, #903754 88%, #a14fb5 94%, #fff799 100%);
-  background-size: 5200% 100%;
+  /* 彩虹裁字：首屏 JS 会用 65 个色标的渐变覆盖这条内联，并随动画整条掠过这一个字，
+     所以每一档都要单独过对比度，不能按当下露出来的那一小段调。 */
+  background-image: linear-gradient(115deg, #fff799 0%, #f3a694 8%, #d12920 16%, #e18a3b 24%, #f7d154 32%, #c67915 40%, #4c8045 48%, #3d8e86 56%, #00a6a6 64%, #3271ae 72%, #9b8ea9 80%, #903754 88%, #a14fb5 94%, #fff799 100%);
+  background-size: 1200% 100%;
   -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
   text-shadow: 0 4px 18px rgba(84,82,120,0.12);
   animation: title-lightflow 600s linear infinite;
   will-change: background-position;
   backface-visibility: hidden;
 }
+/* 暗色调：浅墨细笔画压在暗场上会「发虚」——笔画边缘没有可借力的对比，
+   字重和外侧辉光各补一点，把轮廓重新立起来（浅底不加，加了会糊）。 */
+#home.is-dark .cover h1 { font-weight: 300; text-shadow: 0 2px 18px rgba(0, 0, 0, 0.36); }
+#home.is-dark .cover h1 strong { text-shadow: none; filter: drop-shadow(0 2px 12px rgba(0, 0, 0, 0.42)); }
 @keyframes title-lightflow {
   from { background-position: 0% 50%; }
   to { background-position: 100% 50%; }
@@ -7377,6 +7383,97 @@ function pickHomeAccent(stops, isDark) {
   return ramp[ramp.length - 1];
 }
 
+// 「色」字的色标池由 initTitleColorFlow() 建好放这里，供 applyHomeTitleGradient() 按深浅重算
+var HOME_TITLE_BASE_STOPS = null;
+var HOME_TITLE_MIN_RATIO = 4.6;
+
+function hexToHslTriplet(hex) {
+  var r = parseInt(hex.slice(1, 3), 16) / 255;
+  var g = parseInt(hex.slice(3, 5), 16) / 255;
+  var b = parseInt(hex.slice(5, 7), 16) / 255;
+  var max = Math.max(r, g, b), min = Math.min(r, g, b);
+  var h = 0, s = 0, l = (max + min) / 2, d = max - min;
+  if (d) {
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) / 6;
+    else if (max === g) h = ((b - r) / d + 2) / 6;
+    else h = ((r - g) / d + 4) / 6;
+  }
+  return [h, s, l];
+}
+
+function hslTripletToHex(h, s, l) {
+  var c;
+  if (!s) {
+    c = [l, l, l];
+  } else {
+    var q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+    var p = 2 * l - q;
+    var hue = function(t) {
+      if (t < 0) t += 1;
+      if (t > 1) t -= 1;
+      if (t < 1 / 6) return p + (q - p) * 6 * t;
+      if (t < 1 / 2) return q;
+      if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+      return p;
+    };
+    c = [hue(h + 1 / 3), hue(h), hue(h - 1 / 3)];
+  }
+  return '#' + c.map(function(v) {
+    var s2 = Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16);
+    return s2.length < 2 ? '0' + s2 : s2;
+  }).join('');
+}
+
+// 只动亮度、留住色相：往白推（暗场）或往黑推（亮场），直到对最不利底色达标
+function liftTitleStop(hex, bgLum, isDark) {
+  var hsl = hexToHslTriplet(hex);
+  var h = hsl[0], s = hsl[1], l = hsl[2], stop = hex;
+  for (var guard = 0; guard < 160; guard++) {
+    stop = hslTripletToHex(h, s, l);
+    var lum = getRelativeLuminance(stop);
+    var ratio = (Math.max(lum, bgLum) + 0.05) / (Math.min(lum, bgLum) + 0.05);
+    if (ratio >= HOME_TITLE_MIN_RATIO) return stop;
+    l += isDark ? 0.012 : -0.012;
+    // 朝亮/朝暗推的过程中色度会被稀释，补一点回去，别让整条彩虹褪成灰
+    if (isDark ? l > 0.72 : l < 0.22) s = Math.min(1, s * 1.03);
+    if (l >= 0.995 || l <= 0.005) {
+      return hslTripletToHex(h, s, Math.max(0.005, Math.min(0.995, l)));
+    }
+  }
+  return stop;
+}
+
+// 「色」字真正吃的是 initTitleColorFlow() 内联写进去的那条 64 色标渐变，
+// 内联样式优先级高于 CSS，所以深浅两档必须落在这里，光改 CSS 变量是无效的。
+function applyHomeTitleGradient(stops, isDark) {
+  var title = document.querySelector('.cover h1 strong');
+  if (!title) return;
+  if (!HOME_TITLE_BASE_STOPS || HOME_TITLE_BASE_STOPS.length < 2) {
+    HOME_TITLE_BASE_STOPS = buildHomeTitleBaseStops();
+  }
+  if (!HOME_TITLE_BASE_STOPS || HOME_TITLE_BASE_STOPS.length < 2) return;
+
+  // 标题横跨整个版心，渐变两端都会从字下经过：
+  // 暗场怕更亮的一端（浅字压浅底），亮场怕更暗的一端。
+  var veilAlpha = isDark ? 0.46 : 0.66;
+  var worst = homeCompositeLuminance(stops[0], veilAlpha, !isDark);
+  for (var i = 1; i < stops.length; i++) {
+    var l = homeCompositeLuminance(stops[i], veilAlpha, !isDark);
+    if (isDark ? l > worst : l < worst) worst = l;
+  }
+
+  var last = HOME_TITLE_BASE_STOPS.length - 1;
+  var parts = [];
+  for (var k = 0; k <= last; k++) {
+    parts.push(liftTitleStop(HOME_TITLE_BASE_STOPS[k], worst, isDark) + ' ' + ((k / last) * 100).toFixed(2) + '%');
+  }
+  title.style.backgroundImage = 'linear-gradient(115deg,' + parts.join(',') + ')';
+  // 1200%：一个字上能铺开十几个色标，看得出是渐变；5200% 时只看得到千分之二，
+  // 等于把「色」涂成一块纯色，彩虹就白排了。
+  title.style.backgroundSize = '1200% 100%';
+}
+
 function updateHomeTextColors(bgHex, bgHex2) {
   // 背景是一条渐变，只取其中一个色标判断墨色必然在另一侧塌陷：
   // 霜降的 #DFD7C2(L .68) → #B15A43(L .17)，按浅色标选深字，右半边就只有 1.4。
@@ -7397,6 +7494,9 @@ function updateHomeTextColors(bgHex, bgHex2) {
     // 霜降这类渐变两端明度差很大（蜜合 .68 / 棠梨 .17），固定 #7d3f17 压在最暗一端只剩 3.8，
     // 所以强调色按实际合成底色在梯度里挑一档。
     home.style.setProperty('--home-accent', pickHomeAccent(stops, isDark));
+    // 「色」是渐变裁字，text-fill-color 是透明的，下面 title.style.color 对它无效，
+    // 真正生效的是 initTitleColorFlow() 内联写入的 64 色标渐变，深浅两档必须在那边重算。
+    applyHomeTitleGradient(stops, isDark);
   }
 
   var tc = isDark ? '#f7f6f3' : '#141414';
@@ -7503,9 +7603,7 @@ document.addEventListener('keydown', function(e) {
   if (e.key === 'Escape') backFromImmersive();
   if (e.key === ' ') { e.preventDefault(); toggleMode(); }
 });
-function initTitleColorFlow() {
-  var title = document.querySelector('.cover h1 strong');
-  if (!title) return;
+function buildHomeTitleBaseStops() {
   var stops = [];
   var seen = {};
   function addColor(hex) {
@@ -7537,12 +7635,23 @@ function initTitleColorFlow() {
       return curatedStops[Math.floor(index * stride)];
     });
   }
-  if (curatedStops.length < 2) return;
+  if (curatedStops.length < 2) return [];
+  // 按色相排一遍：一个字上能同时铺开三四个色标，原来按数据集顺序排，
+  // 相邻两档常常是毫不相干的两种颜色，看着像花斑；排序后是一道顺过来的光谱。
+  curatedStops.sort(function(a, b) {
+    return hexToHslTriplet(a)[0] - hexToHslTriplet(b)[0];
+  });
   curatedStops.push(curatedStops[0]);
-  title.style.backgroundImage = 'linear-gradient(115deg,' + curatedStops.map(function(hex, index) {
-    return hex + ' ' + ((index / (curatedStops.length - 1)) * 100).toFixed(2) + '%';
-  }).join(',') + ')';
-  title.style.backgroundSize = '5200% 100%';
+  return curatedStops;
+}
+
+function initTitleColorFlow() {
+  HOME_TITLE_BASE_STOPS = buildHomeTitleBaseStops();
+  if (!HOME_TITLE_BASE_STOPS.length) return;
+  // 先按当前节气铺一版；之后每次换节气由 updateHomeTextColors() 连同墨色一起重算
+  if (typeof getHomeBlend !== 'function' || typeof getCurrentSolarTerm !== 'function') return;
+  var blend = getHomeBlend(getCurrentSolarTerm().current);
+  if (blend) updateHomeTextColors(blend.first.hex, (blend.second && blend.second.hex) || blend.first.hex);
 }
 
 var colorEntranceState = {active:false, dismissed:false, timer:null, timers:[], previousFocus:null};
