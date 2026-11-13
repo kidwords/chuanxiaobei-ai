@@ -1,0 +1,126 @@
+/* ==========================================================================
+   depth-layer.css — 中国传统色 · 立体深度层（适配 D:\kidwords 最新版）
+
+   设计要点：
+   - 不使用容器级 perspective 属性，避免把 .home-inner 里的雪花/落叶粒子
+     一起卷进 3D 空间；透视由每张卡片自身的 transform: perspective() 提供。
+   - 原有 hover 位移（translateY / scale）不在 CSS 里改动，由 JS 合成，
+     防止内联 transform 把原有的抬起效果顶掉。
+
+   接入：整段粘到主样式块末尾，或外链 stylesheet。
+   ========================================================================== */
+
+/* ---- 卡片：加大过渡时长，让倾斜更顺滑 ---- */
+.solar-group,
+.solar-gallery-card,
+.pal-card {
+  transition:
+    transform .5s cubic-bezier(.2, .9, .25, 1),
+    box-shadow .5s cubic-bezier(.2, .9, .25, 1);
+  will-change: transform;
+  backface-visibility: hidden;
+}
+
+/* 注：倾斜时色点会随透视放大，这是预期效果，不做裁剪，
+   以免裁掉 .solar-dot 原本的悬停放大反馈。 */
+
+/* ---- 悬停时的深度阴影（原规则是 0 6px 20px / 0 10px 24px，这里加深）---- */
+.solar-group:hover {
+  box-shadow:
+    0 4px 10px rgba(60, 40, 10, .10),
+    0 30px 56px -20px rgba(60, 40, 10, .50);
+}
+.solar-gallery-card:hover {
+  box-shadow:
+    0 6px 14px rgba(60, 40, 10, .12),
+    0 34px 64px -22px rgba(60, 40, 10, .55);
+}
+.pal-card:hover {
+  box-shadow:
+    0 4px 10px rgba(0, 0, 0, .14),
+    0 28px 52px -20px rgba(0, 0, 0, .40);
+}
+
+/* ---- 深色模式 ---- */
+body.dark .solar-group:hover,
+body.dark .solar-gallery-card:hover,
+body.dark .pal-card:hover {
+  box-shadow:
+    0 6px 14px rgba(0, 0, 0, .5),
+    0 34px 64px -22px rgba(0, 0, 0, .8);
+}
+
+/* ---- 首屏大标题的浅浮雕 ---- */
+.cover h1 {
+  text-shadow:
+    0 1px 0 rgba(255, 255, 255, .5),
+    0 16px 38px -16px rgba(90, 60, 20, .35);
+}
+
+/* ==========================================================================
+   L2 — 卡片内部深度分层
+   卡面倾斜的同时，卡里的名字层、色点层、色块行各自按不同倍率反向漂移，
+   形成「盒子有厚度、里面的东西浮在不同高度」的视差。
+   不使用 preserve-3d：会让 backdrop-filter 失效、并与 .solar-gallery-card 的
+   overflow 裁切冲突，改用 transform 位移模拟，渲染结果等效且更稳。
+   ========================================================================== */
+.solar-label,
+.solar-dots,
+.solar-card-name,
+.solar-card-top,
+.solar-card-colors,
+.palette-row,
+.pal-card-name,
+.pal-card-grid {
+  transition: transform .38s cubic-bezier(.2, .9, .25, 1);
+  will-change: transform;
+}
+
+/* 名字层浮得最高，视觉上最先“脱离”卡面 */
+.solar-label,
+.solar-card-name,
+.pal-card-name {
+  text-shadow: 0 1px 8px rgba(255, 255, 255, .55);
+}
+body.dark .solar-label,
+body.dark .pal-card-name {
+  text-shadow: 0 1px 8px rgba(0, 0, 0, .55);
+}
+
+/* ---- 背景层：给 JS 视差留出位移余量 ---- */
+.home-bg {
+  transition: transform 1s cubic-bezier(.2, .8, .2, 1);
+  will-change: transform;
+}
+
+/* ---- 无障碍：系统开启减弱动效时，一切归零 ---- */
+@media (prefers-reduced-motion: reduce) {
+  .solar-group,
+  .solar-gallery-card,
+  .pal-card,
+  .home-bg,
+  .solar-label,
+  .solar-dots,
+  .solar-card-name,
+  .solar-card-top,
+  .solar-card-colors,
+  .palette-row,
+  .pal-card-name,
+  .pal-card-grid {
+    transition: none !important;
+  }
+  .solar-group,
+  .solar-gallery-card,
+  .pal-card {
+    transform: none !important;
+  }
+}
+
+/* ---- 触屏设备没有 hover，关掉倾斜只在 JS 侧拦截即可，这里只降阴影 ---- */
+@media (hover: none) {
+  .solar-group:hover,
+  .solar-gallery-card:hover,
+  .pal-card:hover {
+    box-shadow: none;
+  }
+}
