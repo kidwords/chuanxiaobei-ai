@@ -242,7 +242,20 @@
   .reveal.in{opacity:1;transform:none}
   @media (prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none}}
 </style>
-</head>
+<!-- 访问统计（自带上报，不依赖 gc.zgo.at CDN——该域名在国内不可达）。
+     注册 https://www.goatcounter.com/signup 时 Site code 填 kidwords-colors 即生效。 -->
+<script>
+(function(){try{
+  if(!/^https?:$/.test(location.protocol))return;
+  if(/^(localhost|127\.0\.0\.1|0\.0\.0\.0)$/.test(location.hostname))return;
+  if(navigator.doNotTrack==='1'||window.doNotTrack==='1')return;
+  var body=JSON.stringify({p:location.pathname+location.search,t:document.title,
+    r:document.referrer,w:screen.width,h:screen.height});
+  var url='https://kidwords-colors.goatcounter.com/count';
+  if(navigator.sendBeacon){navigator.sendBeacon(url,new Blob([body],{type:'text/plain'}));return;}
+  fetch(url,{method:'POST',headers:{'Content-Type':'text/plain'},body:body,keepalive:true,mode:'no-cors'}).catch(function(){});
+}catch(e){}})();
+</script></head>
 <body>
 
 <!-- 顶部导航 -->
