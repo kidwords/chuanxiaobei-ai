@@ -61,7 +61,7 @@
 ### 直接作为一个页面使用
 
 1. 复制整个 `chinese-traditional-colors` 文件夹到自己网站的静态目录。
-2. 确认文件夹内保留 `index.html` 和 `cover.png`。
+2. 确认文件夹内保留 `index.html`、`cover.png` 和 `og-image.jpg`。
 3. 通过网站地址访问：
 
    `https://你的网站地址/chinese-traditional-colors/index.html`
@@ -90,7 +90,8 @@
 ```text
 chinese-traditional-colors/
 ├─ index.html                 # 项目唯一入口，页面、样式和脚本都在这里
-├─ cover.png                  # 项目封面（1440×900 截图，与其它项目统一为 PNG）
+├─ cover.png                  # 项目封面（1440×900 首屏截图，与其它项目统一为 PNG）
+├─ og-image.jpg               # 社交分享卡片图（1200×630，供 og:image 使用）
 ├─ meta.json                  # 仓库首页使用的项目简介
 ├─ LICENSE                   # Apache-2.0 许可证
 └─ docs/
@@ -125,7 +126,8 @@ node scripts/generate-projects.mjs
 新项目名/
 ├─ index.html
 ├─ meta.json
-└─ cover.png
+├─ cover.png
+└─ og-image.jpg
 ```
 
 然后运行 `node scripts/generate-projects.mjs`，根目录首页就会出现新项目卡片。这个项目没有 `npm install`、打包或构建依赖；Node.js 只用于维护仓库总览脚本。
