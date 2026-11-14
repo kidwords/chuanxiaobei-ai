@@ -29,7 +29,7 @@
     .icon-button { width:40px; height:40px; cursor:pointer; border:1px solid var(--line); background:var(--surface); color:var(--muted); box-shadow:0 1px 2px rgba(0,0,0,.05); }
     .icon-button:hover, .button:hover { transform:translateY(-2px); box-shadow:0 8px 16px rgba(24,24,27,.11); }
     .icon-button svg { width:17px; height:17px; }
-    .button { min-height:40px; gap:8px; border:1px solid var(--line); padding:8px 16px; background:var(--surface); color:var(--text); cursor:pointer; }
+    .button { min-height:40px; gap:8px; border:1px solid var(--line); padding:8px 16px; background:var(--surface); color:var(--text); }
     .button-primary { border-color:var(--primary); background:var(--primary); color:#fff; box-shadow:0 5px 12px color-mix(in srgb,var(--primary) 22%,transparent); }
     .button-primary:hover { background:var(--primary-hover); }
     .button-dark { border-color:var(--text); background:var(--text); color:var(--page); }
@@ -122,20 +122,6 @@
     @media (max-width:760px) { :root { --header-height:72px; } .container { width:min(100% - 32px,1152px); } .nav { display:none; } .header-contact { display:none; } .menu-button { display:inline-flex; } .hero { grid-template-columns:1fr; gap:40px; padding:72px 0 80px; } .stats { max-width:440px; } .projects-section, .record-section, .status-section, .tools-section, .process-section { padding:64px 0; } .project-card { grid-template-columns:1fr; } .project-cover { min-height:240px; } .project-content, .tool-card, .record-card, .status-card, .process-card { padding:24px; } .project-grid, .record-grid, .status-grid, .tool-grid, .process-grid, .status-layout { grid-template-columns:1fr; } .record-card, .status-card, .process-card, .tool-card, .status-summary, .status-build { grid-column:1 / -1; } .section-head-actions { align-items:flex-start; flex-direction:column; } .status-source { align-items:flex-start; flex-direction:column; } }
     @media (prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto !important; transition-duration:.01ms !important; animation-duration:.01ms !important; } }
   </style>
-<!-- 访问统计（自带上报，不依赖 gc.zgo.at CDN——该域名在国内不可达）。
-     注册 https://www.goatcounter.com/signup 时 Site code 填 kidwords-colors 即生效。 -->
-<script>
-(function(){try{
-  if(!/^https?:$/.test(location.protocol))return;
-  if(/^(localhost|127\.0\.0\.1|0\.0\.0\.0)$/.test(location.hostname))return;
-  if(navigator.doNotTrack==='1'||window.doNotTrack==='1')return;
-  var body=JSON.stringify({p:location.pathname+location.search,t:document.title,
-    r:document.referrer,w:screen.width,h:screen.height});
-  var url='https://kidwords-colors.goatcounter.com/count';
-  if(navigator.sendBeacon){navigator.sendBeacon(url,new Blob([body],{type:'text/plain'}));return;}
-  fetch(url,{method:'POST',headers:{'Content-Type':'text/plain'},body:body,keepalive:true,mode:'no-cors'}).catch(function(){});
-}catch(e){}})();
-</script>
 </head>
 <body id="top">
   <a class="skip-link" href="#main">跳到主要内容</a>
@@ -159,7 +145,7 @@
           <p class="eyebrow">独立开发者 · AI 产品实践 · 持续构建中</p>
           <h1>用 AI 把想法做成可被体验的产品。</h1>
           <p class="hero-copy">这里记录 kidwords 的 AI 项目与产品实践：从概念、设计到可运行的成品，尽量让每一次探索都能直接被打开、体验和复用。</p>
-          <div class="hero-actions"><a class="button button-primary" href="chinese-traditional-colors/index.html?entrance=1">体验中国传统色</a><button type="button" class="button" id="download-html">下载 HTML</button><a class="button" href="#records">查看项目记录</a></div>
+          <div class="hero-actions"><a class="button button-primary" href="chinese-traditional-colors/index.html?entrance=1">体验中国传统色</a><a class="button" href="#records">查看项目记录</a></div>
         </div>
         <aside class="stats" aria-label="当前构建状态"><p class="stats-label">当前进度</p><dl class="stat-grid"><div><dt>01</dt><dd>精选作品</dd></div><div><dt>05</dt><dd>在线入口</dd></div><div><dt>2026</dt><dd>持续更新</dd></div></dl><div class="hero-note"><p class="hero-note-label">此刻正在构建</p><strong>作品集 + 博客 + 项目状态</strong><p>首页保持纯静态；内容、监控与工具各自独立，访问入口清晰可追踪。</p></div></aside>
       </section>
@@ -169,8 +155,7 @@
         <div class="section-head"><div><p class="section-kicker">项目实践</p><h2>可直接打开的作品与实验</h2></div><span class="section-date">2026 / 持续更新</span></div>
         <p class="section-copy">每个项目都是独立可运行的静态页面。后续只要在仓库根目录新建项目文件夹（含 <code>index.html</code> 与 <code>meta.json</code>），再运行生成命令，首页会自动更新。</p>
         <div class="project-grid" id="project-grid">
-<!-- PROJECTS:START -->
-<article class="project-card">
+<!-- PROJECTS:START --><article class="project-card">
   <a class="project-cover" href="chinese-traditional-colors/index.html?entrance=1" aria-label="打开中国传统色"><img src="chinese-traditional-colors/cover.png" alt="中国传统色项目预览" loading="lazy"></a>
   <div class="project-content">
     <div class="project-meta"><span class="repo">kidwords/chinese-traditional-colors</span><span>Apache-2.0</span></div>
@@ -178,16 +163,6 @@
     <p class="project-summary">整理《中华传统色：故宫里的色彩美学》完整 384 色，按 24 节气与 72 物候编排，附标准 Hex 色值与 AI 配色使用建议。</p>
     <div class="tags"><span class="tag">HTML</span><span class="tag">384 色</span><span class="tag">东方美学</span><span class="tag">Apache-2.0</span></div>
     <div class="project-actions"><a class="button button-primary" href="chinese-traditional-colors/index.html?entrance=1">立即体验</a><a class="button" href="https://github.com/kidwords/chinese-traditional-colors" target="_blank" rel="noopener noreferrer">查看源代码</a></div>
-  </div>
-</article>
-<article class="project-card">
-  <a class="project-cover" href="glass-splat-lab/index.html" aria-label="打开高斯泼溅 · 玻璃光学实验室"><img src="glass-splat-lab/cover.png" alt="高斯泼溅 · 玻璃光学实验室项目预览" loading="lazy"></a>
-  <div class="project-content">
-    <div class="project-meta"><span class="repo">kidwords/chuanxiaobei-ai</span><span>Apache-2.0</span></div>
-    <h3><a href="glass-splat-lab/index.html">高斯泼溅 · 玻璃光学实验室</a></h3>
-    <p class="project-summary">手写 WebGL2 高斯泼溅渲染器：24,000 颗三维高斯按视空间协方差投影成屏幕椭圆，CPU 计数排序后预乘混合，再叠菲涅尔、内发光、色散与泛光，调「发光 / 透光 / 透明」的玻璃质感，参数全部实时可调。</p>
-    <div class="tags"><span class="tag">WebGL2</span><span class="tag">高斯泼溅</span><span class="tag">零依赖</span><span class="tag">玻璃质感</span><span class="tag">Apache-2.0</span></div>
-    <div class="project-actions"><a class="button button-primary" href="glass-splat-lab/index.html">立即体验</a><a class="button" href="https://github.com/kidwords/chuanxiaobei-ai" target="_blank" rel="noopener noreferrer">查看源代码</a></div>
   </div>
 </article>
 <article class="project-card">
@@ -293,43 +268,6 @@
       menu.addEventListener('click', () => { const open = mobileNav.dataset.open !== 'true'; mobileNav.dataset.open = String(open); menu.setAttribute('aria-expanded', String(open)); menu.setAttribute('aria-label', open ? '关闭导航菜单' : '打开导航菜单'); });
       mobileNav.addEventListener('click', () => { mobileNav.dataset.open = 'false'; menu.setAttribute('aria-expanded', 'false'); menu.setAttribute('aria-label', '打开导航菜单'); });
       document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && mobileNav.dataset.open === 'true') { mobileNav.dataset.open = 'false'; menu.setAttribute('aria-expanded', 'false'); menu.setAttribute('aria-label', '打开导航菜单'); menu.focus(); } });
-      const downloadBtn = document.querySelector('#download-html');
-      const downloadSource = 'chinese-traditional-colors/index.html';
-      const downloadName = '中国传统色.html';
-      const saveBlobWithAnchor = (blob) => {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = downloadName;
-        a.rel = 'noopener';
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 1500);
-      };
-      downloadBtn.addEventListener('click', async () => {
-        try {
-          const res = await fetch(downloadSource, { cache: 'no-cache' });
-          if (!res.ok) throw new Error('fetch failed');
-          const blob = await res.blob();
-          if (typeof window.showSaveFilePicker === 'function') {
-            try {
-              const handle = await window.showSaveFilePicker({
-                suggestedName: downloadName,
-                types: [{ description: 'HTML', accept: { 'text/html': ['.html'] } }],
-              });
-              const writable = await handle.createWritable();
-              await writable.write(blob);
-              await writable.close();
-            } catch (err) {
-              if (err && (err.name === 'AbortError' || err.code === 20)) return;
-              throw err;
-            }
-          } else {
-            saveBlobWithAnchor(blob);
-          }
-        } catch (_) { /* keep the hub page; do not navigate away */ }
-      });
     })();
   </script>
 </body>

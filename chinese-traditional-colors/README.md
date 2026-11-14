@@ -24,7 +24,6 @@
 ## 在线预览
 
 - [打开中国传统色在线版](https://kidwords.github.io/chuanxiaobei-ai/chinese-traditional-colors/index.html)
-- [总览首页一键下载 HTML](https://kidwords.github.io/chuanxiaobei-ai/)
 - [查看 GitHub 仓库](https://github.com/kidwords/chinese-traditional-colors)
 
 在线版不需要安装任何软件，打开链接后直接点击色卡即可使用。
@@ -39,10 +38,6 @@
 6. 需要图片时，点击“保存背景”。
 7. 如果页面在手机或平板上卡顿，可以点击“关闭动效”；颜色浏览和配色功能不会受影响。
 8. 想分享某个颜色、场景或色墙顺序，直接复制地址栏链接发给对方，打开就是同一画面。
-
-## 下载到本地
-
-在项目总览首页点击「下载 HTML」。浏览器会弹出系统保存对话框，把完整的单文件 HTML 保存为 `中国传统色.html`。选择本地路径后即可离线双击打开。
 
 ## 本地打开
 
@@ -66,7 +61,7 @@
 ### 直接作为一个页面使用
 
 1. 复制整个 `chinese-traditional-colors` 文件夹到自己网站的静态目录。
-2. 确认文件夹内保留 `index.html`、`cover.png` 和 `og-image.jpg`。
+2. 确认文件夹内保留 `index.html` 和 `cover.png`。
 3. 通过网站地址访问：
 
    `https://你的网站地址/chinese-traditional-colors/index.html`
@@ -95,8 +90,7 @@
 ```text
 chinese-traditional-colors/
 ├─ index.html                 # 项目唯一入口，页面、样式和脚本都在这里
-├─ cover.png                  # 项目封面（1440×900 首屏截图，与其它项目统一为 PNG）
-├─ og-image.jpg               # 社交分享卡片图（1200×630，供 og:image 使用）
+├─ cover.png                  # 项目封面（1440×900 截图，与其它项目统一为 PNG）
 ├─ meta.json                  # 仓库首页使用的项目简介
 ├─ LICENSE                   # Apache-2.0 许可证
 └─ docs/
@@ -131,8 +125,7 @@ node scripts/generate-projects.mjs
 新项目名/
 ├─ index.html
 ├─ meta.json
-├─ cover.png
-└─ og-image.jpg
+└─ cover.png
 ```
 
 然后运行 `node scripts/generate-projects.mjs`，根目录首页就会出现新项目卡片。这个项目没有 `npm install`、打包或构建依赖；Node.js 只用于维护仓库总览脚本。
@@ -141,7 +134,6 @@ node scripts/generate-projects.mjs
 
 - 双击 `chinese-traditional-colors/index.html`，确认页面可以打开。
 - 点击首页单色、混色、逐步览色、全部浏览和配色板入口。
-- 打开总览首页，点「下载 HTML」，确认可以保存 `中国传统色.html`。
 - 在手机或平板上确认页面可以滚动，必要时测试关闭动效。
 - 复制地址栏链接（如 `...index.html#/gallery/99BCAC`）重新打开，确认直接落到对应颜色或场景。
 - 在色号长廊里聚焦任意色卡按 `M`，确认方向键可以移动色卡、`Esc` 可以还原。
@@ -150,3 +142,4 @@ node scripts/generate-projects.mjs
 ## 版权与使用提醒
 
 代码以 Apache-2.0 许可证发布，具体以 [LICENSE](./LICENSE) 为准。颜色名称和传统色资料来自公开出版物整理，若用于商业项目，请自行确认资料引用、字体和图片素材的授权范围。
+
