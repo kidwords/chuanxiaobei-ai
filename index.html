@@ -122,8 +122,20 @@
     @media (max-width:760px) { :root { --header-height:72px; } .container { width:min(100% - 32px,1152px); } .nav { display:none; } .header-contact { display:none; } .menu-button { display:inline-flex; } .hero { grid-template-columns:1fr; gap:40px; padding:72px 0 80px; } .stats { max-width:440px; } .projects-section, .record-section, .status-section, .tools-section, .process-section { padding:64px 0; } .project-card { grid-template-columns:1fr; } .project-cover { min-height:240px; } .project-content, .tool-card, .record-card, .status-card, .process-card { padding:24px; } .project-grid, .record-grid, .status-grid, .tool-grid, .process-grid, .status-layout { grid-template-columns:1fr; } .record-card, .status-card, .process-card, .tool-card, .status-summary, .status-build { grid-column:1 / -1; } .section-head-actions { align-items:flex-start; flex-direction:column; } .status-source { align-items:flex-start; flex-direction:column; } }
     @media (prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto !important; transition-duration:.01ms !important; animation-duration:.01ms !important; } }
   </style>
-<!-- 访问统计：注册 https://www.goatcounter.com/signup 时 Site code 填 kidwords-colors；未注册时脚本静默失败，不影响页面 -->
-<script data-goatcounter="https://kidwords-colors.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<!-- 访问统计（自带上报，不依赖 gc.zgo.at CDN——该域名在国内不可达）。
+     注册 https://www.goatcounter.com/signup 时 Site code 填 kidwords-colors 即生效。 -->
+<script>
+(function(){try{
+  if(!/^https?:$/.test(location.protocol))return;
+  if(/^(localhost|127\.0\.0\.1|0\.0\.0\.0)$/.test(location.hostname))return;
+  if(navigator.doNotTrack==='1'||window.doNotTrack==='1')return;
+  var body=JSON.stringify({p:location.pathname+location.search,t:document.title,
+    r:document.referrer,w:screen.width,h:screen.height});
+  var url='https://kidwords-colors.goatcounter.com/count';
+  if(navigator.sendBeacon){navigator.sendBeacon(url,new Blob([body],{type:'text/plain'}));return;}
+  fetch(url,{method:'POST',headers:{'Content-Type':'text/plain'},body:body,keepalive:true,mode:'no-cors'}).catch(function(){});
+}catch(e){}})();
+</script>
 </head>
 <body id="top">
   <a class="skip-link" href="#main">跳到主要内容</a>
