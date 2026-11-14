@@ -15,6 +15,8 @@
 - **首页**：按春、夏、秋、冬展示 24 个节气色卡，点击色块即可切换背景。
 - **逐步览色**：像翻阅画册一样逐个查看场景配色和通用配色。
 - **全部浏览**：一次查看完整的场景配色与节气配色，适合快速对比。
+- **色号长廊**：在“全部浏览”里切换，384 色按亮度铺成一面色墙，可拖动整理顺序；键盘用户聚焦色卡后按 `M`，用方向键移动、`Home`/`End` 跳到首尾、回车确认、`Esc` 还原。
+- **直达链接**：地址栏会记录当前视图，例如 `#/gallery/99BCAC`、`#/wall`、`#/scene/宫廷尊贵`，复制链接即可分享，打开后直接落到对应颜色或场景。
 - **配色板**：自由选择颜色、调整混色方向，探索自己的背景方案。
 - **节气动效**：首页会根据当前节气显示对应的粒子效果；不喜欢动效时可以关闭。
 - **保存背景**：把当前看到的背景保存为图片，便于做参考或分享。
@@ -36,6 +38,7 @@
 5. 想自己搭配时，打开“配色板”，选择颜色并调整混色方向。
 6. 需要图片时，点击“保存背景”。
 7. 如果页面在手机或平板上卡顿，可以点击“关闭动效”；颜色浏览和配色功能不会受影响。
+8. 想分享某个颜色、场景或色墙顺序，直接复制地址栏链接发给对方，打开就是同一画面。
 
 ## 下载到本地
 
@@ -63,7 +66,7 @@
 ### 直接作为一个页面使用
 
 1. 复制整个 `chinese-traditional-colors` 文件夹到自己网站的静态目录。
-2. 确认文件夹内保留 `index.html` 和 `cover.png`。
+2. 确认文件夹内保留 `index.html`、`cover.png` 和 `og-image.jpg`。
 3. 通过网站地址访问：
 
    `https://你的网站地址/chinese-traditional-colors/index.html`
@@ -92,12 +95,20 @@
 ```text
 chinese-traditional-colors/
 ├─ index.html                 # 项目唯一入口，页面、样式和脚本都在这里
-├─ cover.png                  # 项目封面（1440×900 截图，与其它项目统一为 PNG）
+├─ cover.png                  # 项目封面（1440×900 首屏截图，与其它项目统一为 PNG）
+├─ og-image.jpg               # 社交分享卡片图（1200×630，供 og:image 使用）
 ├─ meta.json                  # 仓库首页使用的项目简介
 ├─ LICENSE                   # Apache-2.0 许可证
 └─ docs/
-   ├─ 颜色整理.txt            # 384 色资料与 AI 使用模板
-   └─ future-weather-effects.md # 暂不启用的天气方案记录
+   ├─ 颜色整理.txt              # 742 色原始整理与 AI 使用模板
+   ├─ 中国传统色742色-色号表.md # 742 色总表（名称、色号、分组）
+   ├─ 742-color-master-list.md   # 742 色主清单
+   ├─ 742-color-harmony.md       # 742 色配色组合（Markdown）
+   ├─ 742-color-harmony.csv      # 742 色配色组合（CSV）
+   ├─ 742-color-source-notes.md  # 742 色的来源与口径说明
+   ├─ future-weather-effects.md  # 暂不启用的天气方案记录
+   ├─ LICENSE-742-source-MIT.txt # 742 色资料的上游 MIT 许可
+   └─ reference-zhongguo-traditional-colors-explorer.md # 上游参考页面存档
 ```
 
 当前项目刻意保持单文件，便于双击打开、离线分享和复制到其他网站。修改页面时，优先在 `index.html` 内完成，不要随意拆分资源，否则可能影响 `file://` 本地打开。
@@ -120,7 +131,8 @@ node scripts/generate-projects.mjs
 新项目名/
 ├─ index.html
 ├─ meta.json
-└─ cover.png
+├─ cover.png
+└─ og-image.jpg
 ```
 
 然后运行 `node scripts/generate-projects.mjs`，根目录首页就会出现新项目卡片。这个项目没有 `npm install`、打包或构建依赖；Node.js 只用于维护仓库总览脚本。
@@ -131,6 +143,8 @@ node scripts/generate-projects.mjs
 - 点击首页单色、混色、逐步览色、全部浏览和配色板入口。
 - 打开总览首页，点「下载 HTML」，确认可以保存 `中国传统色.html`。
 - 在手机或平板上确认页面可以滚动，必要时测试关闭动效。
+- 复制地址栏链接（如 `...index.html#/gallery/99BCAC`）重新打开，确认直接落到对应颜色或场景。
+- 在色号长廊里聚焦任意色卡按 `M`，确认方向键可以移动色卡、`Esc` 可以还原。
 - 修改项目简介后，检查 `meta.json` 的 JSON 格式是否正确。
 
 ## 版权与使用提醒

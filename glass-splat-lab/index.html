@@ -1,0 +1,2666 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>高斯泼溅 · 玻璃光学实验室</title>
+<meta name="description" content="用 WebGL2 实时渲染 3D 高斯泼溅，研究发光、透光与透明玻璃的光学分解。零依赖、单文件、可调参数。">
+<meta name="color-scheme" content="dark">
+<style>
+  :root{
+    --ink-950:#03050a;
+    --ink-900:#05070d;
+    --ink-800:#080b13;
+    --text:#e9eef7;
+    --muted:#93a0b8;
+    --faint:#8492ad;
+    --aqua:#6fe7ff;
+    --violet:#b18cff;
+    --rose:#ff7bc0;
+    --amber:#ffcf8f;
+    --glass-line:rgba(255,255,255,.12);
+    --serif:"Songti SC","Noto Serif SC","Source Han Serif SC","STSong","SimSun",serif;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    --mono:ui-monospace,"SF Mono","JetBrains Mono","Cascadia Code",Consolas,monospace;
+    --ease:cubic-bezier(.2,.7,.2,1);
+    --pad:clamp(18px,3.4vw,54px);
+  }
+
+  *,*::before,*::after{ box-sizing:border-box; }
+
+  html{ scroll-behavior:smooth; }
+
+  body{
+    margin:0;
+    background:var(--ink-950);
+    color:var(--text);
+    font-family:var(--sans);
+    font-size:16px;
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+    overflow-x:hidden;
+  }
+
+  ::selection{ background:rgba(111,231,255,.28); color:#fff; }
+
+  a{ color:inherit; }
+
+  :focus-visible{
+    outline:2px solid var(--aqua);
+    outline-offset:3px;
+    border-radius:6px;
+  }
+
+  .sr-only{
+    position:absolute; width:1px; height:1px; padding:0; margin:-1px;
+    overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0;
+  }
+
+  .skip-link{
+    position:fixed; top:10px; left:10px; z-index:200;
+    transform:translateY(-160%);
+    background:#0b1220; color:var(--text);
+    padding:10px 16px; border-radius:10px; text-decoration:none;
+    border:1px solid var(--glass-line);
+    transition:transform .2s var(--ease);
+  }
+  .skip-link:focus{ transform:translateY(0); }
+
+  /* ============ 舞台 ============ */
+
+  .stage{
+    position:relative;
+    height:100vh;
+    height:100dvh;
+    min-height:640px;
+    overflow:hidden;
+    isolation:isolate;
+    background:var(--ink-950);
+  }
+
+  #gl{
+    position:absolute;
+    inset:0;
+    width:100%;
+    height:100%;
+    display:block;
+    touch-action:pan-y;
+    cursor:grab;
+  }
+  #gl.dragging{ cursor:grabbing; }
+
+  .stage-veil{
+    position:absolute;
+    inset:0;
+    pointer-events:none;
+    background:
+      radial-gradient(120% 80% at 50% 0%, transparent 40%, rgba(3,5,10,.55) 100%),
+      linear-gradient(180deg, rgba(3,5,10,.62) 0%, transparent 22%, transparent 62%, rgba(3,5,10,.86) 100%);
+  }
+
+  /* ============ 顶栏 ============ */
+
+  .masthead{
+    position:absolute;
+    top:0; left:0; right:0;
+    z-index:6;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:16px;
+    padding:clamp(16px,2.4vw,30px) var(--pad);
+  }
+
+  .brand{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    font-size:13px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--muted);
+  }
+  .brand-dot{
+    width:7px; height:7px; border-radius:50%;
+    background:var(--aqua);
+    box-shadow:0 0 0 4px rgba(111,231,255,.14), 0 0 18px rgba(111,231,255,.7);
+    animation:pulse 3.6s var(--ease) infinite;
+  }
+  @keyframes pulse{
+    0%,100%{ opacity:.55; transform:scale(.9); }
+    50%{ opacity:1; transform:scale(1.15); }
+  }
+  .brand b{ color:var(--text); font-weight:600; letter-spacing:.08em; }
+
+  .masthead-right{
+    display:flex; align-items:center; gap:10px; flex-wrap:wrap; justify-content:flex-end;
+  }
+
+  .chip{
+    display:inline-flex; align-items:center; gap:7px;
+    padding:6px 12px;
+    border-radius:999px;
+    border:1px solid rgba(255,255,255,.13);
+    background:rgba(6,10,19,.66);
+    -webkit-backdrop-filter:blur(14px) saturate(1.2);
+    backdrop-filter:blur(14px) saturate(1.2);
+    color:#c2cee4;
+    font-size:12px;
+    letter-spacing:.04em;
+    white-space:nowrap;
+    text-shadow:0 1px 2px rgba(3,5,10,.7);
+  }
+  .chip strong{ color:var(--text); font-weight:600; }
+
+  .home-link{
+    display:inline-flex; align-items:center; gap:8px;
+    padding:8px 16px;
+    border-radius:999px;
+    border:1px solid rgba(255,255,255,.16);
+    background:rgba(6,10,19,.72);
+    -webkit-backdrop-filter:blur(14px) saturate(1.2);
+    backdrop-filter:blur(14px) saturate(1.2);
+    color:var(--text);
+    font-size:13px;
+    text-decoration:none;
+    text-shadow:0 1px 2px rgba(3,5,10,.7);
+    transition:background .22s var(--ease), border-color .22s var(--ease), transform .22s var(--ease);
+  }
+  .home-link:hover{ background:rgba(18,26,42,.86); border-color:rgba(255,255,255,.28); transform:translateY(-1px); }
+  .home-link svg{ width:14px; height:14px; opacity:.75; }
+
+  /* ============ 标题区 ============ */
+
+  .title-block{
+    position:absolute;
+    left:var(--pad);
+    bottom:clamp(40px,7vh,86px);
+    z-index:5;
+    max-width:min(560px,52vw);
+    pointer-events:none;
+  }
+  .title-block::before{
+    content:"";
+    position:absolute;
+    inset:-70px -140px -40px -120px;
+    z-index:-1;
+    pointer-events:none;
+    background:radial-gradient(66% 74% at 26% 58%, rgba(3,6,12,.80), rgba(3,6,12,.34) 55%, transparent 78%);
+  }
+
+  .eyebrow{
+    display:inline-flex; align-items:center; gap:10px;
+    font-family:var(--mono);
+    font-size:11px;
+    letter-spacing:.24em;
+    text-transform:uppercase;
+    color:var(--aqua);
+    margin-bottom:18px;
+    opacity:.9;
+  }
+  .eyebrow::before{
+    content:"";
+    width:26px; height:1px;
+    background:linear-gradient(90deg, transparent, var(--aqua));
+  }
+
+  h1{
+    margin:0;
+    font-family:var(--serif);
+    font-weight:500;
+    font-size:clamp(38px,6.4vw,80px);
+    line-height:1.04;
+    letter-spacing:.015em;
+    background:linear-gradient(176deg,#ffffff 8%,#dce9ff 46%,#9fc6ff 88%);
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+    text-wrap:balance;
+  }
+
+  .subtitle{
+    margin:14px 0 0;
+    font-family:var(--serif);
+    font-size:clamp(17px,2.1vw,24px);
+    font-weight:400;
+    letter-spacing:.18em;
+    color:#b9c8e4;
+    opacity:.92;
+  }
+
+  .lede{
+    margin:22px 0 0;
+    max-width:44ch;
+    color:var(--muted);
+    font-size:clamp(14px,1.25vw,15.5px);
+    line-height:1.75;
+  }
+
+  .title-meta{
+    display:flex; flex-wrap:wrap; gap:8px;
+    margin-top:24px;
+  }
+
+  .scroll-cue{
+    position:absolute;
+    left:var(--pad);
+    bottom:16px;
+    z-index:5;
+    display:flex; align-items:center; gap:10px;
+    font-family:var(--mono);
+    font-size:10px;
+    letter-spacing:.22em;
+    text-transform:uppercase;
+    color:var(--faint);
+    text-decoration:none;
+    transition:color .2s var(--ease);
+  }
+  .scroll-cue:hover{ color:var(--muted); }
+  .scroll-cue i{
+    display:block; width:1px; height:26px;
+    background:linear-gradient(180deg, var(--faint), transparent);
+    animation:cue 2.4s var(--ease) infinite;
+    transform-origin:top;
+  }
+  @keyframes cue{
+    0%{ transform:scaleY(.2); opacity:.2; }
+    45%{ transform:scaleY(1); opacity:.9; }
+    100%{ transform:scaleY(.2); opacity:.2; }
+  }
+
+  /* ============ 玻璃材质 ============ */
+
+  .glass{
+    position:relative;
+    background:
+      linear-gradient(150deg,
+        rgba(255,255,255,.085) 0%,
+        rgba(255,255,255,.026) 44%,
+        rgba(255,255,255,.055) 100%);
+    backdrop-filter:blur(26px) saturate(1.55);
+    -webkit-backdrop-filter:blur(26px) saturate(1.55);
+    border:1px solid var(--glass-line);
+    border-radius:22px;
+    box-shadow:
+      0 34px 80px -34px rgba(0,0,0,.92),
+      0 2px 10px rgba(0,0,0,.28),
+      inset 0 1px 0 rgba(255,255,255,.22),
+      inset 0 -1px 0 rgba(255,255,255,.04);
+  }
+  .glass::before{
+    content:"";
+    position:absolute; inset:0;
+    border-radius:inherit;
+    pointer-events:none;
+    background:
+      radial-gradient(120% 62% at 18% -12%, rgba(255,255,255,.22), transparent 58%),
+      radial-gradient(90% 54% at 102% 104%, rgba(111,231,255,.12), transparent 68%);
+    mix-blend-mode:screen;
+    opacity:.9;
+  }
+  .glass::after{
+    content:"";
+    position:absolute; inset:0;
+    border-radius:inherit;
+    padding:1px;
+    background:linear-gradient(140deg,
+      rgba(255,255,255,.62) 0%,
+      rgba(255,255,255,.06) 30%,
+      rgba(111,231,255,.30) 62%,
+      rgba(255,255,255,.05) 100%);
+    -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite:xor;
+    mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask-composite:exclude;
+    pointer-events:none;
+    opacity:.6;
+  }
+
+  /* ============ 控制面板 ============ */
+
+  .panel{
+    position:absolute;
+    z-index:7;
+    top:clamp(84px,12vh,120px);
+    right:var(--pad);
+    width:min(336px,calc(100vw - 2*var(--pad)));
+    max-height:calc(100dvh - clamp(84px,12vh,120px) - 52px);
+    display:flex;
+    flex-direction:column;
+    overflow:hidden;
+    background:
+      radial-gradient(130% 70% at 88% -8%, rgba(46,72,110,.50), transparent 62%),
+      linear-gradient(158deg, rgba(9,13,22,.90) 0%, rgba(7,10,18,.82) 52%, rgba(10,14,24,.88) 100%);
+    animation:panelIn .7s var(--ease) both;
+  }
+  @keyframes panelIn{
+    from{ opacity:0; transform:translateY(18px) scale(.985); }
+    to{ opacity:1; transform:none; }
+  }
+
+  .panel-head{
+    display:flex;
+    align-items:flex-start;
+    justify-content:space-between;
+    gap:12px;
+    padding:14px 18px 0;
+  }
+
+  .panel-title{
+    margin:0;
+    font-size:13px;
+    font-weight:600;
+    letter-spacing:.16em;
+    text-transform:uppercase;
+    color:#dbe6f8;
+  }
+  .panel-sub{
+    margin:2px 0 0;
+    font-size:11.5px;
+    color:var(--faint);
+    letter-spacing:.02em;
+  }
+
+  .panel-close{
+    display:none;
+    width:32px; height:32px;
+    border-radius:10px;
+    border:1px solid rgba(255,255,255,.12);
+    background:rgba(255,255,255,.05);
+    color:var(--text);
+    cursor:pointer;
+    align-items:center; justify-content:center;
+    flex:0 0 auto;
+  }
+
+  .panel-body{
+    padding:12px 18px 14px;
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    scrollbar-width:thin;
+    scrollbar-color:rgba(255,255,255,.18) transparent;
+  }
+  .panel-body::-webkit-scrollbar{ width:6px; }
+  .panel-body::-webkit-scrollbar-thumb{ background:rgba(255,255,255,.16); border-radius:3px; }
+
+  .preset-row{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:6px;
+    padding:5px;
+    border-radius:14px;
+    background:rgba(0,0,0,.24);
+    border:1px solid rgba(255,255,255,.06);
+  }
+
+  .preset{
+    appearance:none;
+    border:0;
+    background:transparent;
+    color:var(--muted);
+    font-family:inherit;
+    font-size:12px;
+    letter-spacing:.06em;
+    padding:6px 4px;
+    border-radius:10px;
+    cursor:pointer;
+    transition:background .2s var(--ease), color .2s var(--ease);
+    min-height:30px;
+  }
+  .preset:hover{ color:var(--text); background:rgba(255,255,255,.06); }
+  .preset[aria-pressed="true"]{
+    color:#05121a;
+    background:linear-gradient(180deg,#cfeeff,#8fd8f5);
+    font-weight:600;
+    box-shadow:0 4px 14px -4px rgba(111,231,255,.7);
+  }
+
+  .group{
+    margin-top:12px;
+  }
+  .group-title{
+    display:flex; align-items:center; gap:10px;
+    font-family:var(--mono);
+    font-size:10px;
+    letter-spacing:.22em;
+    text-transform:uppercase;
+    color:var(--faint);
+    margin-bottom:8px;
+  }
+  .group-title::after{
+    content:""; flex:1; height:1px;
+    background:linear-gradient(90deg, rgba(255,255,255,.1), transparent);
+  }
+
+  .control{ margin-bottom:8px; }
+  .control:last-child{ margin-bottom:0; }
+
+  .control-head{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    gap:10px;
+    margin-bottom:2px;
+  }
+
+  .control label{
+    font-size:12.5px;
+    color:#c6d2e6;
+    letter-spacing:.02em;
+    cursor:pointer;
+  }
+  .control output{
+    font-family:var(--mono);
+    font-size:11px;
+    color:var(--aqua);
+    opacity:.85;
+    font-variant-numeric:tabular-nums;
+  }
+
+  input[type="range"]{
+    -webkit-appearance:none;
+    appearance:none;
+    width:100%;
+    height:22px;
+    margin:0;
+    background:transparent;
+    cursor:pointer;
+    display:block;
+  }
+  input[type="range"]::-webkit-slider-runnable-track{
+    height:3px;
+    border-radius:2px;
+    background:linear-gradient(90deg, rgba(111,231,255,.72), rgba(177,140,255,.42));
+  }
+  input[type="range"]::-moz-range-track{
+    height:3px;
+    border-radius:2px;
+    background:linear-gradient(90deg, rgba(111,231,255,.72), rgba(177,140,255,.42));
+  }
+  input[type="range"]::-webkit-slider-thumb{
+    -webkit-appearance:none;
+    width:16px; height:16px;
+    margin-top:-6.5px;
+    border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #ffffff, #cfe9ff 55%, #8ec7ef);
+    border:1px solid rgba(255,255,255,.85);
+    box-shadow:0 0 0 4px rgba(111,231,255,.14), 0 4px 10px rgba(0,0,0,.55);
+    transition:box-shadow .18s var(--ease), transform .18s var(--ease);
+  }
+  input[type="range"]:hover::-webkit-slider-thumb{ box-shadow:0 0 0 6px rgba(111,231,255,.2), 0 4px 12px rgba(0,0,0,.6); }
+  input[type="range"]:active::-webkit-slider-thumb{ transform:scale(1.08); }
+  input[type="range"]:focus-visible::-webkit-slider-thumb{ box-shadow:0 0 0 7px rgba(111,231,255,.38); }
+  input[type="range"]::-moz-range-thumb{
+    width:15px; height:15px;
+    border-radius:50%;
+    background:#e8f6ff;
+    border:1px solid rgba(255,255,255,.85);
+    box-shadow:0 0 0 4px rgba(111,231,255,.14);
+  }
+
+  .switch-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    padding:6px 0;
+    border-bottom:1px solid rgba(255,255,255,.05);
+  }
+  .switch-row:last-child{ border-bottom:0; padding-bottom:0; }
+
+  .switch-row .label{
+    font-size:12.5px;
+    color:#c6d2e6;
+  }
+
+  /* 四个开关两列排，省一行高度，保证面板在 900px 视口里不用滚动就能看全 */
+  .switch-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    column-gap:16px;
+  }
+  .switch-grid .switch-row{ gap:8px; }
+  .switch-grid .switch-row:nth-child(n+3){ border-bottom:0; padding-bottom:0; }
+
+  .switch{
+    position:relative;
+    flex:0 0 auto;
+    width:40px; height:23px;
+    border-radius:999px;
+    border:1px solid rgba(255,255,255,.16);
+    background:rgba(0,0,0,.35);
+    cursor:pointer;
+    transition:background .22s var(--ease), border-color .22s var(--ease);
+    padding:0;
+  }
+  .switch::after{
+    content:"";
+    position:absolute;
+    top:2px; left:2px;
+    width:17px; height:17px;
+    border-radius:50%;
+    background:#8fa1bd;
+    transition:transform .24s var(--ease), background .24s var(--ease);
+  }
+  .switch[aria-checked="true"]{
+    background:linear-gradient(90deg, rgba(111,231,255,.35), rgba(177,140,255,.35));
+    border-color:rgba(111,231,255,.45);
+  }
+  .switch[aria-checked="true"]::after{
+    transform:translateX(17px);
+    background:#e8f7ff;
+    box-shadow:0 0 12px rgba(111,231,255,.8);
+  }
+
+  .panel-foot{
+    padding:10px 18px 13px;
+    border-top:1px solid rgba(255,255,255,.06);
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+  }
+  .reset-btn{
+    appearance:none;
+    border:1px solid rgba(255,255,255,.12);
+    background:transparent;
+    color:var(--muted);
+    font-family:inherit;
+    font-size:11.5px;
+    letter-spacing:.04em;
+    padding:7px 12px;
+    border-radius:9px;
+    cursor:pointer;
+    transition:color .2s var(--ease), border-color .2s var(--ease), background .2s var(--ease);
+  }
+  .reset-btn:hover{ color:var(--text); border-color:rgba(255,255,255,.24); background:rgba(255,255,255,.05); }
+  .panel-tip{
+    font-size:10.5px;
+    color:var(--faint);
+    letter-spacing:.02em;
+  }
+
+  .panel-toggle{
+    display:none;
+    position:absolute;
+    z-index:7;
+    right:var(--pad);
+    bottom:calc(18px + env(safe-area-inset-bottom, 0px));
+    align-items:center;
+    gap:8px;
+    padding:11px 18px;
+    border-radius:999px;
+    border:1px solid rgba(255,255,255,.16);
+    background:rgba(10,14,24,.72);
+    backdrop-filter:blur(18px);
+    -webkit-backdrop-filter:blur(18px);
+    color:var(--text);
+    font-family:inherit;
+    font-size:13px;
+    cursor:pointer;
+    box-shadow:0 18px 40px -18px rgba(0,0,0,.9);
+  }
+  .panel-toggle svg{ width:15px; height:15px; }
+
+  /* ============ 右侧提示 / HUD ============ */
+
+  .hud{
+    position:absolute;
+    right:var(--pad);
+    bottom:22px;
+    z-index:5;
+    display:flex;
+    align-items:center;
+    gap:14px;
+    padding:7px 14px;
+    border-radius:999px;
+    border:1px solid rgba(255,255,255,.12);
+    background:rgba(5,8,15,.70);
+    -webkit-backdrop-filter:blur(14px) saturate(1.2);
+    backdrop-filter:blur(14px) saturate(1.2);
+    font-family:var(--mono);
+    font-size:10px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--faint);
+    pointer-events:none;
+    text-shadow:0 1px 2px rgba(3,5,10,.8);
+  }
+  .hud b{ color:#d5dfef; font-weight:500; letter-spacing:.06em; }
+
+  .drag-hint{
+    position:absolute;
+    left:50%;
+    bottom:26px;
+    transform:translateX(-50%);
+    z-index:5;
+    padding:5px 12px;
+    border-radius:999px;
+    background:rgba(5,8,15,.58);
+    -webkit-backdrop-filter:blur(12px);
+    backdrop-filter:blur(12px);
+    font-family:var(--mono);
+    font-size:10px;
+    letter-spacing:.2em;
+    text-transform:uppercase;
+    color:rgba(190,203,226,.82);
+    pointer-events:none;
+    white-space:nowrap;
+  }
+
+  .no-webgl-msg{
+    position:absolute;
+    inset:0;
+    z-index:20;
+    display:none;
+    place-items:center;
+    padding:32px;
+    text-align:center;
+    background:
+      radial-gradient(60% 50% at 50% 30%, rgba(111,231,255,.12), transparent 70%),
+      var(--ink-950);
+  }
+  html.no-webgl .no-webgl-msg{ display:grid; }
+  .no-webgl-msg h2{ font-family:var(--serif); font-size:26px; font-weight:500; margin:0 0 10px; }
+  .no-webgl-msg p{ color:var(--muted); max-width:46ch; margin:0 auto; font-size:14px; }
+
+  /* ============ 研究笔记 ============ */
+
+  .notes{
+    position:relative;
+    z-index:2;
+    padding:clamp(70px,10vw,130px) var(--pad) clamp(60px,8vw,100px);
+    background:
+      radial-gradient(90% 40% at 50% 0%, rgba(111,231,255,.06), transparent 70%),
+      linear-gradient(180deg, #03050a 0%, #05070d 40%, #04060b 100%);
+    border-top:1px solid rgba(255,255,255,.06);
+  }
+
+  .notes-inner{ max-width:1140px; margin:0 auto; }
+
+  .notes-head{
+    display:grid;
+    grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);
+    gap:clamp(24px,5vw,72px);
+    align-items:end;
+    margin-bottom:clamp(38px,5vw,64px);
+  }
+
+  .section-label{
+    font-family:var(--mono);
+    font-size:10px;
+    letter-spacing:.28em;
+    text-transform:uppercase;
+    color:var(--aqua);
+    opacity:.85;
+    margin-bottom:16px;
+  }
+
+  .notes h2{
+    margin:0;
+    font-family:var(--serif);
+    font-weight:500;
+    font-size:clamp(28px,3.6vw,46px);
+    line-height:1.18;
+    letter-spacing:.01em;
+    text-wrap:balance;
+    color:#f2f7ff;
+  }
+
+  .notes-lead{
+    margin:0;
+    color:var(--muted);
+    font-size:15px;
+    line-height:1.8;
+    max-width:46ch;
+  }
+
+  .cards{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:clamp(14px,1.8vw,22px);
+  }
+
+  .card{
+    position:relative;
+    padding:clamp(20px,2.4vw,30px);
+    border-radius:18px;
+    border:1px solid rgba(255,255,255,.08);
+    background:
+      linear-gradient(160deg, rgba(255,255,255,.045), rgba(255,255,255,.012) 55%, rgba(255,255,255,.03));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.08);
+    overflow:hidden;
+  }
+  .card::after{
+    content:"";
+    position:absolute;
+    width:280px; height:280px;
+    right:-120px; top:-140px;
+    border-radius:50%;
+    background:radial-gradient(circle, rgba(111,231,255,.12), transparent 66%);
+    pointer-events:none;
+  }
+  .card.wide{ grid-column:1 / -1; }
+
+  .card-index{
+    font-family:var(--mono);
+    font-size:10px;
+    letter-spacing:.22em;
+    color:var(--faint);
+    margin-bottom:12px;
+  }
+
+  .card h3{
+    margin:0 0 10px;
+    font-size:17px;
+    font-weight:600;
+    letter-spacing:.01em;
+    color:#e8f1ff;
+  }
+
+  .card p{
+    margin:0;
+    font-size:14px;
+    line-height:1.78;
+    color:var(--muted);
+  }
+  .card p + p{ margin-top:10px; }
+
+  .formula{
+    display:block;
+    margin:14px 0 4px;
+    padding:12px 14px;
+    border-radius:10px;
+    background:rgba(2,5,10,.55);
+    border:1px solid rgba(255,255,255,.07);
+    font-family:var(--mono);
+    font-size:12.5px;
+    color:#bfe6ff;
+    overflow-x:auto;
+    white-space:nowrap;
+  }
+  .formula em{ color:var(--violet); font-style:normal; }
+
+  .layers{
+    list-style:none;
+    margin:14px 0 0;
+    padding:0;
+    display:grid;
+    gap:9px;
+  }
+  .layers li{
+    display:grid;
+    grid-template-columns:72px 1fr;
+    gap:12px;
+    align-items:baseline;
+    font-size:13.5px;
+    color:var(--muted);
+    line-height:1.6;
+  }
+  .layers b{
+    font-family:var(--mono);
+    font-size:11px;
+    letter-spacing:.08em;
+    color:var(--aqua);
+    font-weight:500;
+    text-transform:uppercase;
+  }
+
+  .perf-table{
+    width:100%;
+    border-collapse:collapse;
+    margin-top:16px;
+    font-size:13px;
+  }
+  .perf-table caption{
+    caption-side:top;
+    text-align:left;
+    font-size:11px;
+    color:var(--faint);
+    letter-spacing:.04em;
+    padding-bottom:8px;
+  }
+  .perf-table th,
+  .perf-table td{
+    text-align:left;
+    padding:9px 12px;
+    border-bottom:1px solid rgba(255,255,255,.06);
+  }
+  .perf-table th{
+    font-weight:500;
+    color:var(--faint);
+    font-size:11px;
+    letter-spacing:.12em;
+    text-transform:uppercase;
+  }
+  .perf-table td:last-child{
+    font-family:var(--mono);
+    color:#d7e9ff;
+    font-variant-numeric:tabular-nums;
+    white-space:nowrap;
+  }
+
+  .code-wrap{
+    position:relative;
+    margin-top:16px;
+  }
+  .code-block{
+    margin:0;
+    padding:18px 18px 16px;
+    border-radius:12px;
+    background:rgba(2,4,9,.72);
+    border:1px solid rgba(255,255,255,.07);
+    overflow-x:auto;
+    font-family:var(--mono);
+    font-size:12px;
+    line-height:1.7;
+    color:#a9c6e6;
+    tab-size:2;
+  }
+  .code-block .c{ color:#8595b8; }
+  .code-block .p{ color:#9fe0ff; }
+  .code-block .v{ color:#ffcf8f; }
+
+  .copy-btn{
+    position:absolute;
+    top:10px; right:10px;
+    padding:5px 10px;
+    border-radius:7px;
+    border:1px solid rgba(255,255,255,.12);
+    background:rgba(12,18,30,.8);
+    color:var(--muted);
+    font-family:inherit;
+    font-size:11px;
+    cursor:pointer;
+    transition:color .2s var(--ease), border-color .2s var(--ease);
+  }
+  .copy-btn:hover{ color:var(--text); border-color:rgba(255,255,255,.26); }
+  .copy-btn[data-done="1"]{ color:var(--aqua); border-color:rgba(111,231,255,.4); }
+
+  .limits{
+    margin:14px 0 0;
+    padding:0;
+    list-style:none;
+    display:grid;
+    gap:8px;
+  }
+  .limits li{
+    position:relative;
+    padding-left:18px;
+    font-size:13.5px;
+    line-height:1.7;
+    color:var(--muted);
+  }
+  .limits li::before{
+    content:"";
+    position:absolute;
+    left:0; top:.62em;
+    width:6px; height:6px;
+    border-radius:50%;
+    background:rgba(255,123,192,.6);
+  }
+
+  .notes-foot{
+    margin-top:clamp(38px,5vw,64px);
+    padding-top:24px;
+    border-top:1px solid rgba(255,255,255,.06);
+    display:flex;
+    flex-wrap:wrap;
+    gap:14px 28px;
+    align-items:center;
+    justify-content:space-between;
+    font-size:12.5px;
+    color:var(--faint);
+  }
+  .notes-foot a{ color:var(--muted); text-decoration:none; border-bottom:1px solid rgba(255,255,255,.14); }
+  .notes-foot a:hover{ color:var(--text); }
+
+  /* ============ 入场 ============ */
+
+  .reveal{
+    opacity:0;
+    transform:translateY(16px);
+    transition:opacity .7s var(--ease), transform .7s var(--ease);
+  }
+  .reveal.in{ opacity:1; transform:none; }
+
+  /* ============ 响应式 ============ */
+
+  @media (max-width:1080px){
+    .title-block{ max-width:min(520px,60vw); }
+    .panel{ width:min(320px,calc(100vw - 2*var(--pad))); }
+  }
+
+  @media (max-width:860px){
+    .stage{ min-height:600px; }
+    .masthead{ padding:16px var(--pad); gap:10px; }
+    .brand{ font-size:11px; letter-spacing:.1em; white-space:nowrap; }
+    .brand-sub{ display:none; }
+    .home-link{ white-space:nowrap; padding:8px 12px; font-size:12px; }
+    .masthead-right{ flex:0 0 auto; }
+    .chip{ display:none; }
+    .title-block{
+      max-width:none;
+      right:var(--pad);
+      bottom:96px;
+    }
+    h1{ font-size:clamp(34px,9vw,52px); }
+    .lede{ max-width:38ch; font-size:13.5px; line-height:1.7; }
+    .title-meta{ display:none; }
+    .scroll-cue{ display:none; }
+    .drag-hint{ display:none; }
+    .hud{ display:none; }
+
+    .panel-toggle{ display:inline-flex; }
+    .panel-toggle[aria-expanded="true"]{ opacity:0; pointer-events:none; }
+    .panel-body{
+      mask-image:linear-gradient(to bottom, transparent 0, #000 14px, #000 calc(100% - 22px), transparent 100%);
+      -webkit-mask-image:linear-gradient(to bottom, transparent 0, #000 14px, #000 calc(100% - 22px), transparent 100%);
+    }
+
+    .panel{
+      position:fixed;
+      top:auto;
+      left:10px;
+      right:10px;
+      bottom:calc(10px + env(safe-area-inset-bottom, 0px));
+      width:auto;
+      max-height:min(84dvh,700px);
+      border-radius:20px;
+      transform:translateY(calc(100% + 22px));
+      opacity:0;
+      pointer-events:none;
+      transition:transform .42s var(--ease), opacity .3s var(--ease);
+      animation:none;
+    }
+    .panel.open{
+      transform:none;
+      opacity:1;
+      pointer-events:auto;
+    }
+    .panel-close{ display:inline-flex; }
+    .panel-head{ padding:16px 16px 0; }
+    .panel-body{ padding:12px 16px 14px; }
+    .panel-foot{ padding:10px 16px 14px; }
+    .group{ margin-top:10px; }
+
+    .notes-head{ grid-template-columns:1fr; gap:20px; align-items:start; }
+    .cards{ grid-template-columns:1fr; }
+    .card.wide{ grid-column:auto; }
+  }
+
+  @media (max-width:480px){
+    .title-block{ bottom:88px; }
+    .subtitle{ letter-spacing:.12em; }
+    .lede{ display:none; }
+  }
+
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{
+      animation-duration:.001ms !important;
+      animation-iteration-count:1 !important;
+      transition-duration:.001ms !important;
+      scroll-behavior:auto !important;
+    }
+    .reveal{ opacity:1; transform:none; }
+  }
+</style>
+</head>
+<body>
+
+<a class="skip-link" href="#notes">跳到研究笔记</a>
+
+<!-- ================= 舞台 ================= -->
+<section class="stage" id="stage" aria-label="高斯泼溅实时演示">
+  <canvas id="gl" aria-label="实时渲染的玻璃质高斯泼溅雕塑，可拖拽旋转"></canvas>
+  <div class="stage-veil"></div>
+
+  <div class="no-webgl-msg" role="alert">
+    <div>
+      <h2>这台设备暂时画不出泼溅</h2>
+      <p>该页面需要 WebGL2。可以换用桌面版 Chrome / Edge / Safari 16+ 打开，或确认浏览器没有关闭硬件加速。</p>
+    </div>
+  </div>
+
+  <header class="masthead">
+    <div class="brand">
+      <span class="brand-dot" aria-hidden="true"></span>
+      <span><b>chuanxiaobei</b><span class="brand-sub"> · research branch</span></span>
+    </div>
+    <div class="masthead-right">
+      <span class="chip">WebGL2 · <strong>零依赖</strong></span>
+      <span class="chip"><strong id="chipSplats">24 000</strong> 颗泼溅</span>
+      <a class="home-link" href="../index.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9h13v-9"/></svg>
+        返回首页
+      </a>
+    </div>
+  </header>
+
+  <div class="title-block">
+    <div class="eyebrow">Gaussian Splatting × Glass Optics</div>
+    <h1>高斯泼溅</h1>
+    <p class="subtitle">玻璃光学实验室</p>
+    <p class="lede">把 24 000 个三维高斯投影成屏幕上的椭圆，用菲涅尔、内发光与色散拼出「发光、透光、透明」的玻璃。所有参数都能在右侧实时调。</p>
+    <div class="title-meta">
+      <span class="chip">3D 协方差</span>
+      <span class="chip">深度排序</span>
+      <span class="chip">Bloom</span>
+      <span class="chip">Backdrop 玻璃</span>
+    </div>
+  </div>
+
+  <!-- 控制面板 -->
+  <aside class="panel glass" id="panel" aria-label="渲染参数">
+    <div class="panel-head">
+      <div>
+        <h2 class="panel-title">光学参数</h2>
+        <p class="panel-sub">拖动即时生效 · 无需刷新</p>
+      </div>
+      <button class="panel-close" id="panelClose" type="button" aria-label="收起参数面板">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+
+    <div class="panel-body">
+      <div class="preset-row" role="group" aria-label="玻璃预设">
+        <button class="preset" type="button" data-preset="frost" aria-pressed="true">冰霜</button>
+        <button class="preset" type="button" data-preset="aurora" aria-pressed="false">极光</button>
+        <button class="preset" type="button" data-preset="molten" aria-pressed="false">熔金</button>
+        <button class="preset" type="button" data-preset="jade" aria-pressed="false">墨玉</button>
+      </div>
+
+      <div class="group">
+        <div class="group-title">形态</div>
+
+        <div class="control">
+          <div class="control-head">
+            <label for="density">泼溅密度</label>
+            <output id="densityOut" for="density">86%</output>
+          </div>
+          <input id="density" type="range" min="25" max="100" step="1" value="86">
+        </div>
+
+        <div class="control">
+          <div class="control-head">
+            <label for="size">光斑尺寸</label>
+            <output id="sizeOut" for="size">1.00×</output>
+          </div>
+          <input id="size" type="range" min="55" max="185" step="1" value="100">
+        </div>
+
+        <div class="control">
+          <div class="control-head">
+            <label for="dist">视距</label>
+            <output id="distOut" for="dist">4.6</output>
+          </div>
+          <input id="dist" type="range" min="28" max="80" step="1" value="46">
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="group-title">光学</div>
+
+        <div class="control">
+          <div class="control-head">
+            <label for="glass">透光强度</label>
+            <output id="glassOut" for="glass">0.62</output>
+          </div>
+          <input id="glass" type="range" min="10" max="110" step="1" value="62">
+        </div>
+
+        <div class="control">
+          <div class="control-head">
+            <label for="glow">内发光</label>
+            <output id="glowOut" for="glow">0.85</output>
+          </div>
+          <input id="glow" type="range" min="0" max="220" step="1" value="85">
+        </div>
+
+        <div class="control">
+          <div class="control-head">
+            <label for="chroma">色散</label>
+            <output id="chromaOut" for="chroma">0.90</output>
+          </div>
+          <input id="chroma" type="range" min="0" max="220" step="1" value="90">
+        </div>
+
+        <div class="control">
+          <div class="control-head">
+            <label for="bloom">泛光</label>
+            <output id="bloomOut" for="bloom">0.90</output>
+          </div>
+          <input id="bloom" type="range" min="0" max="220" step="1" value="90">
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="group-title">调试</div>
+
+        <div class="switch-grid">
+          <div class="switch-row">
+            <span class="label">深度排序</span>
+            <button class="switch" id="sortToggle" type="button" role="switch" aria-checked="true" aria-label="深度排序：关掉看看透明混合会怎样"></button>
+          </div>
+
+          <div class="switch-row">
+            <span class="label">原始泼溅点</span>
+            <button class="switch" id="pointToggle" type="button" role="switch" aria-checked="false" aria-label="显示高斯本身，而不是连成的面"></button>
+          </div>
+
+          <div class="switch-row">
+            <span class="label">自动旋转</span>
+            <button class="switch" id="rotateToggle" type="button" role="switch" aria-checked="true" aria-label="自动旋转，尊重系统的「减少动态效果」"></button>
+          </div>
+
+          <div class="switch-row">
+            <span class="label">自动画质</span>
+            <button class="switch" id="qualityToggle" type="button" role="switch" aria-checked="true" aria-label="按实际帧率自动降低分辨率与泼溅密度"></button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel-foot">
+      <button class="reset-btn" id="resetBtn" type="button">恢复默认</button>
+      <span class="panel-tip">拖拽旋转 · Ctrl+滚轮缩放</span>
+    </div>
+  </aside>
+
+  <button class="panel-toggle" id="panelToggle" type="button" aria-expanded="false" aria-controls="panel">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+    参数
+  </button>
+
+  <div class="drag-hint" aria-hidden="true">拖拽旋转 · Ctrl + 滚轮缩放</div>
+
+  <div class="hud" aria-hidden="true">
+    <span>splats <b id="hudSplats">24 000</b></span>
+    <span>fps <b id="hudFps">—</b></span>
+    <span>sort <b id="hudSort">—</b> ms</span>
+  </div>
+
+  <a class="scroll-cue" href="#notes" aria-label="向下阅读研究笔记">
+    <i aria-hidden="true"></i>
+    研究笔记
+  </a>
+</section>
+
+<!-- ================= 研究笔记 ================= -->
+<main class="notes" id="notes">
+  <div class="notes-inner">
+    <div class="notes-head">
+      <div>
+        <div class="section-label">Research Notes</div>
+        <h2>把「玻璃」拆成<br>可以调的六个参数</h2>
+      </div>
+      <p class="notes-lead">
+        这个页面不是一张玻璃质感的插画，而是一个真的在跑高斯泼溅的渲染器：每帧把 3D 协方差投影、排序、混合，再用后期补上发光与色散。下面是我在做的过程中记下的四件事。
+      </p>
+    </div>
+
+    <div class="cards">
+      <article class="card reveal">
+        <div class="card-index">01 / 投影</div>
+        <h3>从三维高斯到屏幕椭圆</h3>
+        <p>每颗泼溅是一个三维高斯分布 N(μ, Σ)。渲染时先把它变换到相机空间，再用透视投影的雅可比矩阵压到屏幕上，得到一个 2×2 协方差。</p>
+        <code class="formula">Σ<em>2D</em> = J · R · Σ · Rᵀ · Jᵀ</code>
+        <p>对 Σ₂D 做特征分解，就得到椭圆的长轴、短轴和旋转角——直接决定这颗泼溅在屏幕上铺开的形状。于是「点云」变成了连续的玻璃面。</p>
+      </article>
+
+      <article class="card reveal">
+        <div class="card-index">02 / 排序</div>
+        <h3>不排序，透明就会塌</h3>
+        <p>α 混合不满足交换律：同一个像素上，先画近的还是先画远的，结果完全不同。半透明玻璃没有正确的「先后」，只有排序后的近似。</p>
+        <p>演示里每帧把两万多颗泼溅按视深丢进 2048 个桶做计数排序，远的先画。关掉面板里的「深度排序」，画面会立刻糊成一片——那就是混合顺序错了的样子。</p>
+      </article>
+
+      <article class="card reveal">
+        <div class="card-index">03 / 材质</div>
+        <h3>玻璃的五层光学</h3>
+        <ul class="layers">
+          <li><b>透射</b><span>底色只保留四成左右，其余交给背后的内容透出来</span></li>
+          <li><b>菲涅尔</b><span>视线越掠射，反射越强：pow(1 − |N·V|, 2~5)</span></li>
+          <li><b>高光</b><span>单向光源 + 半程向量，指数拉到 120 只留一点锐光</span></li>
+          <li><b>内发光</b><span>高斯中心叠一层柔光，假装体积散射</span></li>
+          <li><b>色散</b><span>后期沿屏幕径向做 RGB 三通道分离</span></li>
+        </ul>
+      </article>
+
+      <article class="card reveal">
+        <div class="card-index">04 / 账本</div>
+        <h3>性能与取舍</h3>
+        <table class="perf-table">
+          <caption>1440 × 900 · 单帧平均，取稳定后的采样</caption>
+          <thead>
+            <tr><th scope="col">项目</th><th scope="col">数值</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>泼溅数量</td><td>24 000</td></tr>
+            <tr><td>三角形 / 帧</td><td>144 000</td></tr>
+            <tr><td>CPU 排序</td><td id="perfSort">—</td></tr>
+            <tr><td>帧率</td><td id="perfFps">—</td></tr>
+            <tr><td>后期通道</td><td>6 次全屏 pass</td></tr>
+          </tbody>
+        </table>
+        <p>排序放在 CPU，因为两万颗的计数排序只要几毫秒；真正贵的是片元填充——玻璃泼溅又大又叠，移动端要降分辨率。</p>
+      </article>
+
+      <article class="card wide reveal">
+        <div class="card-index">05 / 配方</div>
+        <h3>可复用的 CSS 玻璃配方</h3>
+        <p>页面里的参数面板不是单一 blur。三层叠起来才像「有厚度」的玻璃：底色渐变负责体积，伪元素负责掠光，遮罩描边负责那一圈虹彩边。</p>
+        <div class="code-wrap">
+          <button class="copy-btn" id="copyBtn" type="button">复制</button>
+          <pre class="code-block" id="glassCode"><span class="c">/* ① 主体：体积 + 磨砂 */</span>
+<span class="p">.glass</span> {
+  position: relative;
+  background: linear-gradient(150deg,
+    rgba(255,255,255,.085) 0%,
+    rgba(255,255,255,.026) 44%,
+    rgba(255,255,255,.055) 100%);
+  backdrop-filter: blur(26px) saturate(1.55);
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 22px;
+  box-shadow:
+    0 34px 80px -34px rgba(0,0,0,.92),
+    inset 0 1px 0 rgba(255,255,255,.22);
+}
+
+<span class="c">/* ② 伪元素：顶部掠光 */</span>
+<span class="p">.glass::before</span> {
+  content: ""; position: absolute; inset: 0;
+  border-radius: inherit; pointer-events: none;
+  background: radial-gradient(120% 62% at 18% -12%,
+    rgba(255,255,255,.22), transparent 58%);
+  mix-blend-mode: screen;
+}
+
+<span class="c">/* ③ 伪元素：1px 虹彩描边 */</span>
+<span class="p">.glass::after</span> {
+  content: ""; position: absolute; inset: 0;
+  padding: 1px; border-radius: inherit;
+  background: linear-gradient(140deg,
+    rgba(255,255,255,.62), rgba(255,255,255,.06) 30%,
+    rgba(111,231,255,.30) 62%, rgba(255,255,255,.05));
+  -webkit-mask: linear-gradient(#000 0 0) content-box,
+                linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box,
+        linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+}</pre>
+        </div>
+      </article>
+
+      <article class="card wide reveal">
+        <div class="card-index">06 / 边界</div>
+        <h3>这还不是真正的 3DGS</h3>
+        <ul class="limits">
+          <li>泼溅是程序生成的参数曲面，不是从照片训练出来的 .ply / .splat 模型；没有真实场景的重建结果。</li>
+          <li>排序在 CPU 上做，两万颗可以，百万颗不行——真实 3DGS 需要 GPU radix sort。</li>
+          <li>玻璃的折射是后期色散近似，不是光线追踪；厚度、焦散、多次反射都没有。</li>
+          <li>没有写入深度，因此透明叠透明只能靠排序，无法做逐像素折射采样。</li>
+        </ul>
+      </article>
+    </div>
+
+    <div class="notes-foot">
+      <span>这个页面在 <code>research/glass-splat</code> 分支上，是实验，不是成品。</span>
+      <a href="../index.html">← 回到作品集首页</a>
+    </div>
+  </div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  var canvas = document.getElementById('gl');
+  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------------- 参数 ---------------- */
+
+  var DEFAULTS = {
+    density: 0.86,
+    size: 1.0,
+    dist: 4.6,
+    glass: 0.62,
+    glow: 0.85,
+    chroma: 0.9,
+    bloom: 0.9,
+    sort: true,
+    points: false,
+    autoRotate: !reduceMotion,
+    autoQuality: true
+  };
+
+  var params = Object.assign({}, DEFAULTS);
+
+  var PRESETS = {
+    frost: {
+      glass: 0.62, glow: 0.85, chroma: 0.9, bloom: 0.9,
+      rim: [0.62, 0.91, 1.0], inner: [0.16, 0.56, 0.95],
+      palette: [
+        [0.00, [0.12, 0.76, 1.00]],
+        [0.30, [0.22, 0.50, 1.00]],
+        [0.56, [0.42, 0.36, 1.00]],
+        [0.78, [0.62, 0.38, 1.00]],
+        [1.00, [0.24, 0.84, 0.98]]
+      ]
+    },
+    aurora: {
+      glass: 0.55, glow: 1.25, chroma: 1.35, bloom: 1.05,
+      rim: [0.70, 0.56, 1.0], inner: [0.18, 1.0, 0.78],
+      palette: [
+        [0.00, [0.18, 0.98, 0.70]],
+        [0.28, [0.14, 0.84, 0.92]],
+        [0.54, [0.28, 0.54, 1.00]],
+        [0.76, [0.60, 0.32, 1.00]],
+        [1.00, [0.30, 1.00, 0.86]]
+      ]
+    },
+    molten: {
+      glass: 0.70, glow: 1.05, chroma: 0.8, bloom: 0.95,
+      rim: [1.0, 0.82, 0.55], inner: [1.0, 0.42, 0.14],
+      palette: [
+        [0.00, [1.00, 0.74, 0.30]],
+        [0.30, [1.00, 0.50, 0.16]],
+        [0.58, [1.00, 0.28, 0.32]],
+        [0.80, [1.00, 0.36, 0.66]],
+        [1.00, [1.00, 0.86, 0.50]]
+      ]
+    },
+    jade: {
+      glass: 0.52, glow: 0.55, chroma: 0.35, bloom: 0.55,
+      rim: [0.50, 1.0, 0.82], inner: [0.08, 0.66, 0.48],
+      palette: [
+        [0.00, [0.14, 0.84, 0.60]],
+        [0.32, [0.09, 0.58, 0.50]],
+        [0.60, [0.16, 0.80, 0.84]],
+        [0.82, [0.40, 0.46, 0.94]],
+        [1.00, [0.60, 0.94, 0.74]]
+      ]
+    }
+  };
+
+  var currentPreset = 'frost';
+  var hue = 0;
+  var rimColor = PRESETS.frost.rim.slice();
+  var innerColor = PRESETS.frost.inner.slice();
+
+  /* ---------------- Three-free 数学 ---------------- */
+
+  function sub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
+  function cross(a, b) {
+    return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  }
+  function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+  function norm(v) {
+    var l = Math.hypot(v[0], v[1], v[2]) || 1;
+    return [v[0] / l, v[1] / l, v[2] / l];
+  }
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+
+  function lookAt(eye, target, up) {
+    var z = norm(sub(eye, target));
+    var x = norm(cross(up, z));
+    var y = cross(z, x);
+    return new Float32Array([
+      x[0], y[0], z[0], 0,
+      x[1], y[1], z[1], 0,
+      x[2], y[2], z[2], 0,
+      -dot(x, eye), -dot(y, eye), -dot(z, eye), 1
+    ]);
+  }
+
+  function perspective(fovY, aspect, near, far) {
+    var f = 1 / Math.tan(fovY / 2);
+    var nf = 1 / (near - far);
+    return new Float32Array([
+      f / aspect, 0, 0, 0,
+      0, f, 0, 0,
+      0, 0, (far + near) * nf, -1,
+      0, 0, 2 * far * near * nf, 0
+    ]);
+  }
+
+  function octEncode(n) {
+    var l = Math.abs(n[0]) + Math.abs(n[1]) + Math.abs(n[2]) || 1;
+    var x = n[0] / l, y = n[1] / l, z = n[2] / l;
+    if (z < 0) {
+      var ox = x, oy = y;
+      x = (1 - Math.abs(oy)) * (ox >= 0 ? 1 : -1);
+      y = (1 - Math.abs(ox)) * (oy >= 0 ? 1 : -1);
+    }
+    return [x * 0.5 + 0.5, y * 0.5 + 0.5];
+  }
+
+  /* ---------------- 调色 ---------------- */
+
+  var PALETTE = PRESETS.frost.palette;
+
+  function palette(t) {
+    t = clamp(t, 0, 1);
+    for (var i = 1; i < PALETTE.length; i++) {
+      if (t <= PALETTE[i][0]) {
+        var a = PALETTE[i - 1], b = PALETTE[i];
+        var k = (t - a[0]) / Math.max(1e-6, b[0] - a[0]);
+        k = k * k * (3 - 2 * k);
+        return [
+          a[1][0] + (b[1][0] - a[1][0]) * k,
+          a[1][1] + (b[1][1] - a[1][1]) * k,
+          a[1][2] + (b[1][2] - a[1][2]) * k
+        ];
+      }
+    }
+    return PALETTE[PALETTE.length - 1][1].slice();
+  }
+
+  /* ---------------- 场景生成 ---------------- */
+
+  var N_RIBBON = 13800;
+  var N_SHELL = 7200;
+  var N_MOTE = 3000;
+  var COUNT = N_RIBBON + N_SHELL + N_MOTE;
+  var TEX_W = 1024;
+  var ORDER_W = 1024;
+
+  var posData = new Float32Array(COUNT * 4);
+  var covAData = new Float32Array(COUNT * 4);
+  var covBData = new Float32Array(COUNT * 4);
+  var colData = new Float32Array(COUNT * 4);
+  var tData = new Float32Array(COUNT);
+  var boostData = new Float32Array(COUNT);
+
+  var C0 = 0, C1 = 0, C2 = 0, C11 = 0, C12 = 0, C22 = 0;
+
+  function resetCov() { C0 = 0; C1 = 0; C2 = 0; C11 = 0; C12 = 0; C22 = 0; }
+
+  function addAxis(ax, s2) {
+    C0 += ax[0] * ax[0] * s2;
+    C1 += ax[0] * ax[1] * s2;
+    C2 += ax[0] * ax[2] * s2;
+    C11 += ax[1] * ax[1] * s2;
+    C12 += ax[1] * ax[2] * s2;
+    C22 += ax[2] * ax[2] * s2;
+  }
+
+  function writeSplat(i, p, normal, color, opacity, rank) {
+    var o4 = i * 4;
+    posData[o4] = p[0]; posData[o4 + 1] = p[1]; posData[o4 + 2] = p[2]; posData[o4 + 3] = opacity;
+
+    covAData[o4] = C0; covAData[o4 + 1] = C1; covAData[o4 + 2] = C2; covAData[o4 + 3] = C11;
+    covBData[o4] = C12; covBData[o4 + 1] = C22; covBData[o4 + 2] = rank; covBData[o4 + 3] = 0;
+
+    colData[o4] = color[0]; colData[o4 + 1] = color[1]; colData[o4 + 2] = color[2]; colData[o4 + 3] = 0;
+
+    var oct = octEncode(normal);
+    covBData[o4 + 3] = oct[1];
+    colData[o4 + 3] = oct[0];
+  }
+
+  var UP = [0, 1, 0];
+
+  function buildRibbon() {
+    var R = 1.24;
+    function path(a) {
+      var wob = 0.15 * Math.sin(a * 3.0) + 0.045 * Math.sin(a * 7.0);
+      var rr = R + wob;
+      return [
+        Math.cos(a) * rr,
+        0.40 * Math.sin(a * 2.0) + 0.075 * Math.sin(a * 5.0),
+        Math.sin(a) * rr
+      ];
+    }
+
+    for (var i = 0; i < N_RIBBON; i++) {
+      var a = ((i + Math.random()) / N_RIBBON) * Math.PI * 2;
+      var v = Math.random() * 2 - 1;
+
+      var p0 = path(a);
+      var p1 = path(a + 0.002);
+      var pm = path(a - 0.002);
+      var T = norm(sub(p1, pm));
+
+      var ref = Math.abs(dot(T, UP)) > 0.94 ? [1, 0, 0] : UP;
+      var N0 = norm(cross(ref, T));
+      var B = norm(cross(T, N0));
+
+      var tw = a * 2.15 + v * 0.34;
+      var ct = Math.cos(tw), st = Math.sin(tw);
+      var W = [N0[0] * ct + B[0] * st, N0[1] * ct + B[1] * st, N0[2] * ct + B[2] * st];
+      var TH = [-N0[0] * st + B[0] * ct, -N0[1] * st + B[1] * ct, -N0[2] * st + B[2] * ct];
+
+      var halfW = 0.26 * (0.70 + 0.30 * Math.sin(a * 1.7 + 0.6));
+      var along = v * halfW;
+      var depth = (Math.random() - 0.5) * 0.012;
+
+      var p = [
+        p0[0] + W[0] * along + TH[0] * depth,
+        p0[1] + W[1] * along + TH[1] * depth,
+        p0[2] + W[2] * along + TH[2] * depth
+      ];
+
+      resetCov();
+      addAxis(T, 0.00040);
+      addAxis(W, 0.000125);
+      addAxis(TH, 0.000022);
+
+      var t = 0.5 + 0.5 * Math.sin(a * 1.55 + v * 1.9 + 0.7);
+      var base = palette(t);
+      var boost = 0.86 + Math.random() * 0.28;
+      var color = [base[0] * boost, base[1] * boost, base[2] * boost];
+      var opacity = 0.62 + Math.random() * 0.30;
+
+      tData[i] = t;
+      boostData[i] = boost;
+
+      writeSplat(i, p, norm(TH), color, opacity, Math.random());
+    }
+  }
+
+  function buildShell() {
+    var GOLDEN = Math.PI * (3 - Math.sqrt(5));
+    for (var i = 0; i < N_SHELL; i++) {
+      var y = 1 - ((i + 0.5) / N_SHELL) * 2;
+      var r = Math.sqrt(Math.max(0, 1 - y * y));
+      var th = i * GOLDEN;
+      var nx = Math.cos(th) * r, ny = y, nz = Math.sin(th) * r;
+
+      var wobble = 0.035 * Math.sin(nx * 7.1) * Math.sin(ny * 6.3) * Math.sin(nz * 5.7);
+      var radius = 1.06 + wobble;
+      var p = [nx * radius, ny * radius * 0.94, nz * radius];
+
+      var ref = Math.abs(ny) > 0.95 ? [1, 0, 0] : UP;
+      var t1 = norm(cross(ref, [nx, ny, nz]));
+      var t2 = norm(cross([nx, ny, nz], t1));
+
+      resetCov();
+      addAxis(t1, 0.00022);
+      addAxis(t2, 0.00022);
+      addAxis([nx, ny, nz], 0.000017);
+
+      var mixT = 0.12 + 0.36 * (0.5 + 0.5 * ny);
+      var base = palette(mixT);
+      var opacity = 0.05 + Math.random() * 0.06;
+      tData[N_RIBBON + i] = mixT;
+      boostData[N_RIBBON + i] = 1;
+      writeSplat(N_RIBBON + i, p, [nx, ny, nz], base, opacity, Math.random());
+    }
+  }
+
+  function buildMotes() {
+    for (var i = 0; i < N_MOTE; i++) {
+      var th = Math.random() * Math.PI * 2;
+      var ph = Math.acos(2 * Math.random() - 1);
+      var r = 0.75 + Math.pow(Math.random(), 0.6) * 1.7;
+      var p = [
+        Math.sin(ph) * Math.cos(th) * r,
+        Math.cos(ph) * r * 0.62 + 0.1,
+        Math.sin(ph) * Math.sin(th) * r
+      ];
+
+      var s = 0.000045 + Math.random() * 0.00008;
+      var n = norm([Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5]);
+      var t1 = norm(cross(n, UP));
+      var t2 = norm(cross(n, t1));
+
+      resetCov();
+      addAxis(t1, s);
+      addAxis(t2, s);
+      addAxis(n, s * 0.7);
+
+      var mt = Math.random();
+      var base = palette(mt);
+      var boost = 1.1 + Math.random() * 0.9;
+      tData[N_RIBBON + N_SHELL + i] = mt;
+      boostData[N_RIBBON + N_SHELL + i] = boost;
+      writeSplat(N_RIBBON + N_SHELL + i, p, n,
+        [base[0] * boost, base[1] * boost, base[2] * boost],
+        0.35 + Math.random() * 0.45, Math.random());
+    }
+  }
+
+  buildRibbon();
+  buildShell();
+  buildMotes();
+
+  /* ---------------- WebGL ---------------- */
+
+  var gl = canvas.getContext('webgl2', {
+    antialias: false,
+    alpha: false,
+    depth: false,
+    stencil: false,
+    premultipliedAlpha: true,
+    powerPreference: 'high-performance'
+  });
+
+  if (!gl) {
+    document.documentElement.classList.add('no-webgl');
+    return;
+  }
+
+  var floatOK = !!gl.getExtension('EXT_color_buffer_float');
+  gl.getExtension('OES_texture_float_linear');
+
+  function compile(type, src) {
+    var s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+      throw new Error('shader: ' + gl.getShaderInfoLog(s));
+    }
+    return s;
+  }
+
+  function program(vsSrc, fsSrc) {
+    var p = gl.createProgram();
+    gl.attachShader(p, compile(gl.VERTEX_SHADER, vsSrc));
+    gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fsSrc));
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+      throw new Error('link: ' + gl.getProgramInfoLog(p));
+    }
+    var u = {};
+    var n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+    for (var i = 0; i < n; i++) {
+      var info = gl.getActiveUniform(p, i);
+      u[info.name] = gl.getUniformLocation(p, info.name);
+    }
+    return { p: p, u: u };
+  }
+
+  /* ---------------- 着色器 ---------------- */
+
+  var SPLAT_VS = [
+    '#version 300 es',
+    'precision highp float;',
+    'precision highp int;',
+    'precision highp usampler2D;',
+    'precision highp sampler2D;',
+    'uniform mat4 uView;',
+    'uniform mat4 uProj;',
+    'uniform vec2 uViewport;',
+    'uniform usampler2D uOrder;',
+    'uniform sampler2D uPos;',
+    'uniform sampler2D uCovA;',
+    'uniform sampler2D uCovB;',
+    'uniform sampler2D uCol;',
+    'uniform int uTexW;',
+    'uniform int uOrderW;',
+    'uniform int uStride;',
+    'uniform float uDensity;',
+    'uniform float uScaleMul;',
+    'uniform int uPointMode;',
+    'out vec2 vLocal;',
+    'out vec3 vColor;',
+    'out vec3 vNormal;',
+    'out vec3 vWorld;',
+    'out float vOpacity;',
+    'vec3 octDecode(vec2 f){',
+    '  vec2 u = f * 2.0 - 1.0;',
+    '  vec3 n = vec3(u.x, u.y, 1.0 - abs(u.x) - abs(u.y));',
+    '  if (n.z < 0.0) n.xy = (1.0 - abs(n.yx)) * sign(n.xy);',
+    '  return normalize(n);',
+    '}',
+    'void main(){',
+    '  const vec2 C[6] = vec2[6](',
+    '    vec2(-1.0,-1.0), vec2(1.0,-1.0), vec2(-1.0,1.0),',
+    '    vec2(1.0,-1.0), vec2(1.0,1.0), vec2(-1.0,1.0));',
+    '  vec2 corner = C[gl_VertexID];',
+    '  ivec2 ot = ivec2((gl_InstanceID * uStride) % uOrderW, (gl_InstanceID * uStride) / uOrderW);',
+    '  int sid = int(texelFetch(uOrder, ot, 0).r);',
+    '  ivec2 st = ivec2(sid % uTexW, sid / uTexW);',
+    '  vec4 p0 = texelFetch(uPos, st, 0);',
+    '  vec4 ca = texelFetch(uCovA, st, 0);',
+    '  vec4 cb = texelFetch(uCovB, st, 0);',
+    '  vec4 cc = texelFetch(uCol, st, 0);',
+    '',
+    '  vColor = cc.rgb;',
+    '  vNormal = vec3(0.0, 0.0, 1.0);',
+    '  vWorld = p0.xyz;',
+    '  vOpacity = 0.0;',
+    '  vLocal = vec2(0.0);',
+    '',
+    '  if (cb.z > uDensity) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }',
+    '',
+    '  vec4 vp = uView * vec4(p0.xyz, 1.0);',
+    '  float z = -vp.z;',
+    '  if (z < 0.08) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }',
+    '',
+    '  mat3 S = mat3(ca.x, ca.y, ca.z, ca.y, ca.w, cb.x, ca.z, cb.x, cb.y);',
+    '  mat3 R = mat3(uView);',
+    '  mat3 Sv = R * S * transpose(R);',
+    '  float s00 = Sv[0][0];',
+    '  float s01 = Sv[0][1];',
+    '  float s02 = Sv[0][2];',
+    '  float s11 = Sv[1][1];',
+    '  float s12 = Sv[1][2];',
+    '  float s22 = Sv[2][2];',
+    '',
+    '  float fx = 0.5 * uViewport.x * uProj[0][0];',
+    '  float fy = 0.5 * uViewport.y * uProj[1][1];',
+    '  float A = fx / z;',
+    '  float B = fy / z;',
+    '  float Cc = -fx * vp.x / (z * z);',
+    '  float D = -fy * vp.y / (z * z);',
+    '',
+    '  float a = A*A*s00 + 2.0*A*Cc*s02 + Cc*Cc*s22;',
+    '  float b = A*B*s01 + A*D*s02 + Cc*B*s12 + Cc*D*s22;',
+    '  float c = B*B*s11 + 2.0*B*D*s12 + D*D*s22;',
+    '  a += 0.3;',
+    '  c += 0.3;',
+    '',
+    '  float mid = 0.5 * (a + c);',
+    '  float rad = sqrt(max(0.0, 0.25 * (a - c) * (a - c) + b * b));',
+    '  float l1 = mid + rad;',
+    '  float l2 = max(mid - rad, 0.05);',
+    '  float theta = 0.5 * atan(2.0 * b, a - c);',
+    '',
+    '  float ext = (uPointMode == 1) ? 0.5 : 3.0;',
+    '  float a1 = sqrt(l1) * ext * uScaleMul;',
+    '  float a2 = sqrt(l2) * ext * uScaleMul;',
+    '  vec2 e1 = vec2(cos(theta), sin(theta));',
+    '  vec2 e2 = vec2(-e1.y, e1.x);',
+    '  vec2 off = corner.x * e1 * a1 + corner.y * e2 * a2;',
+    '',
+    '  vec4 clip = uProj * vp;',
+    '  clip.xy += off * 2.0 / uViewport * clip.w;',
+    '  gl_Position = clip;',
+    '',
+    '  vLocal = corner * ext;',
+    '  vNormal = octDecode(vec2(cc.w, cb.w));',
+    '  vOpacity = p0.w;',
+    '}'
+  ].join('\n');
+
+  var SPLAT_FS = [
+    '#version 300 es',
+    'precision highp float;',
+    'precision highp int;',
+    'in vec2 vLocal;',
+    'in vec3 vColor;',
+    'in vec3 vNormal;',
+    'in vec3 vWorld;',
+    'in float vOpacity;',
+    'uniform vec3 uCamPos;',
+    'uniform vec3 uLightDir;',
+    'uniform vec3 uRimColor;',
+    'uniform vec3 uInnerColor;',
+    'uniform float uFresnel;',
+    'uniform float uGlow;',
+    'uniform float uAlpha;',
+    'uniform float uHue;',
+    'uniform int uPointMode;',
+    'out vec4 fragColor;',
+    'vec3 hueRotate(vec3 color, float angle){',
+    '  const vec3 k = vec3(0.57735027);',
+    '  float c = cos(angle);',
+    '  float s = sin(angle);',
+    '  return color * c + cross(k, color) * s + k * dot(k, color) * (1.0 - c);',
+    '}',
+    'void main(){',
+    '  float r2 = dot(vLocal, vLocal);',
+    '  if (r2 > 9.0) discard;',
+    '  vec3 base = hueRotate(vColor, uHue);',
+    '  vec3 N = normalize(vNormal);',
+    '  vec3 V = normalize(uCamPos - vWorld);',
+    '  float ndv = clamp(abs(dot(N, V)), 0.0, 1.0);',
+    '  float fres = pow(1.0 - ndv, uFresnel);',
+    '  vec3 H = normalize(uLightDir + V);',
+    '  float spec = pow(clamp(dot(N, H), 0.0, 1.0), 90.0);',
+    '  float core = exp(-0.5 * r2);',
+    '  vec3 col = base * (0.50 + 0.68 * fres);',
+    '  col += uRimColor * fres * 1.05;',
+    '  col += vec3(1.0) * spec * 0.40;',
+    '  col += uInnerColor * fres * core * 0.55 * uGlow;',
+    '  float a;',
+    '  if (uPointMode == 1) {',
+    '    a = step(r2, 0.85) * vOpacity * uAlpha;',
+    '  } else {',
+    '    a = core * vOpacity * uAlpha * (0.34 + 0.66 * fres);',
+    '  }',
+    '  if (a < 0.0025) discard;',
+    '  fragColor = vec4(col * a, a);',
+    '}'
+  ].join('\n');
+
+  var QUAD_VS = [
+    '#version 300 es',
+    'precision highp float;',
+    'out vec2 vUv;',
+    'void main(){',
+    '  const vec2 P[3] = vec2[3](vec2(-1.0,-1.0), vec2(3.0,-1.0), vec2(-1.0,3.0));',
+    '  vec2 p = P[gl_VertexID];',
+    '  vUv = p * 0.5 + 0.5;',
+    '  gl_Position = vec4(p, 0.0, 1.0);',
+    '}'
+  ].join('\n');
+
+  var BG_FS = [
+    '#version 300 es',
+    'precision highp float;',
+    'in vec2 vUv;',
+    'uniform vec2 uRes;',
+    'uniform float uTime;',
+    'out vec4 fragColor;',
+    'float blob(vec2 p, vec2 c, float r){',
+    '  vec2 d = p - c;',
+    '  return exp(-dot(d, d) / (r * r));',
+    '}',
+    'void main(){',
+    '  vec2 p = vUv - 0.5;',
+    '  p.x *= uRes.x / uRes.y;',
+    '  float t = uTime * 0.05;',
+    '  vec3 col = vec3(0.008, 0.011, 0.019);',
+    '  col += vec3(0.10, 0.42, 0.62) * 0.34 * blob(p, vec2(-0.46 + 0.07 * sin(t * 0.9), 0.24 + 0.05 * cos(t * 0.7)), 0.58);',
+    '  col += vec3(0.34, 0.16, 0.62) * 0.30 * blob(p, vec2(0.44 + 0.06 * cos(t * 0.8), -0.26 + 0.06 * sin(t * 1.1)), 0.62);',
+    '  col += vec3(0.55, 0.24, 0.30) * 0.16 * blob(p, vec2(0.02, 0.58 + 0.04 * sin(t * 0.6)), 0.52);',
+    '  col *= 1.0 - 0.62 * smoothstep(0.1, 0.95, length(p));',
+    '  fragColor = vec4(col, 1.0);',
+    '}'
+  ].join('\n');
+
+  var BRIGHT_FS = [
+    '#version 300 es',
+    'precision highp float;',
+    'in vec2 vUv;',
+    'uniform sampler2D uSrc;',
+    'uniform float uThreshold;',
+    'out vec4 fragColor;',
+    'void main(){',
+    '  vec3 c = texture(uSrc, vUv).rgb;',
+    '  float l = max(c.r, max(c.g, c.b));',
+    '  float w = smoothstep(uThreshold, uThreshold + 0.45, l);',
+    '  fragColor = vec4(c * w, 1.0);',
+    '}'
+  ].join('\n');
+
+  var BLUR_FS = [
+    '#version 300 es',
+    'precision highp float;',
+    'in vec2 vUv;',
+    'uniform sampler2D uSrc;',
+    'uniform vec2 uDir;',
+    'out vec4 fragColor;',
+    'void main(){',
+    '  vec3 c = texture(uSrc, vUv).rgb * 0.2270270270;',
+    '  c += texture(uSrc, vUv + uDir * 1.3846153846).rgb * 0.3162162162;',
+    '  c += texture(uSrc, vUv - uDir * 1.3846153846).rgb * 0.3162162162;',
+    '  c += texture(uSrc, vUv + uDir * 3.2307692308).rgb * 0.0702702703;',
+    '  c += texture(uSrc, vUv - uDir * 3.2307692308).rgb * 0.0702702703;',
+    '  fragColor = vec4(c, 1.0);',
+    '}'
+  ].join('\n');
+
+  var COMPOSITE_FS = [
+    '#version 300 es',
+    'precision highp float;',
+    'in vec2 vUv;',
+    'uniform sampler2D uScene;',
+    'uniform sampler2D uBloom;',
+    'uniform vec2 uRes;',
+    'uniform float uTime;',
+    'uniform float uBloomInt;',
+    'uniform float uChroma;',
+    'uniform float uExposure;',
+    'uniform float uGrain;',
+    'out vec4 fragColor;',
+    'vec3 aces(vec3 x){',
+    '  return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);',
+    '}',
+    'void main(){',
+    '  vec2 uv = vUv;',
+    '  vec2 dir = uv - 0.5;',
+    '  float d2 = dot(dir, dir);',
+    '  float ca = uChroma * d2 * 0.018;',
+    '  vec3 scene;',
+    '  scene.r = texture(uScene, uv + dir * ca).r;',
+    '  scene.g = texture(uScene, uv).g;',
+    '  scene.b = texture(uScene, uv - dir * ca).b;',
+    '  vec3 bloom = texture(uBloom, uv).rgb;',
+    '  vec3 col = scene + bloom * uBloomInt;',
+    '  col = aces(col * uExposure);',
+    '  float vig = smoothstep(0.98, 0.30, length(dir) * 1.12);',
+    '  col *= mix(0.62, 1.0, vig);',
+    '  float n = fract(sin(dot(uv * uRes, vec2(12.9898, 78.233)) + uTime) * 43758.5453);',
+    '  col += (n - 0.5) * uGrain;',
+    '  fragColor = vec4(col, 1.0);',
+    '}'
+  ].join('\n');
+
+  var splatProg = program(SPLAT_VS, SPLAT_FS);
+  var bgProg = program(QUAD_VS, BG_FS);
+  var brightProg = program(QUAD_VS, BRIGHT_FS);
+  var blurProg = program(QUAD_VS, BLUR_FS);
+  var compProg = program(QUAD_VS, COMPOSITE_FS);
+
+  /* ---------------- 纹理 ---------------- */
+
+  function makeDataTexture(data, count, w) {
+    var h = Math.ceil(count / w);
+    var t = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    var padded = new Float32Array(w * h * 4);
+    padded.set(data);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, w, h, 0, gl.RGBA, gl.FLOAT, padded);
+    return t;
+  }
+
+  var texPos = makeDataTexture(posData, COUNT, TEX_W);
+  var texCovA = makeDataTexture(covAData, COUNT, TEX_W);
+  var texCovB = makeDataTexture(covBData, COUNT, TEX_W);
+  var texCol = makeDataTexture(colData, COUNT, TEX_W);
+
+  function recolor() {
+    for (var i = 0; i < COUNT; i++) {
+      var c = palette(tData[i]);
+      var b = boostData[i];
+      var o4 = i * 4;
+      colData[o4] = c[0] * b;
+      colData[o4 + 1] = c[1] * b;
+      colData[o4 + 2] = c[2] * b;
+    }
+    var h = Math.ceil(COUNT / TEX_W);
+    var padded = new Float32Array(TEX_W * h * 4);
+    padded.set(colData);
+    gl.bindTexture(gl.TEXTURE_2D, texCol);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, TEX_W, h, 0, gl.RGBA, gl.FLOAT, padded);
+    gl.bindTexture(gl.TEXTURE_2D, null);
+  }
+
+  var orderH = Math.ceil(COUNT / ORDER_W);
+  var orderArr = new Uint32Array(ORDER_W * orderH);
+  var orderTex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, orderTex);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32UI, ORDER_W, orderH, 0, gl.RED_INTEGER, gl.UNSIGNED_INT, orderArr);
+
+  /* ---------------- 排序 ---------------- */
+
+  var BUCKETS = 2048;
+  var depthArr = new Float32Array(COUNT);
+  var keyArr = new Uint16Array(COUNT);
+  var bucketCount = new Uint32Array(BUCKETS);
+  var sortMs = 0;
+
+  function sortSplats(eye, fwd) {
+    var t0 = performance.now();
+    var minD = Infinity, maxD = -Infinity;
+    var px = posData, i, d;
+    var ex = eye[0], ey = eye[1], ez = eye[2];
+    var fx = fwd[0], fy = fwd[1], fz = fwd[2];
+
+    for (i = 0; i < COUNT; i++) {
+      var o = i * 4;
+      d = (px[o] - ex) * fx + (px[o + 1] - ey) * fy + (px[o + 2] - ez) * fz;
+      depthArr[i] = d;
+      if (d < minD) minD = d;
+      if (d > maxD) maxD = d;
+    }
+
+    var span = Math.max(0.0001, maxD - minD);
+    var scale = (BUCKETS - 1) / span;
+    bucketCount.fill(0);
+
+    for (i = 0; i < COUNT; i++) {
+      var k = ((maxD - depthArr[i]) * scale) | 0;
+      if (k < 0) k = 0; else if (k >= BUCKETS) k = BUCKETS - 1;
+      keyArr[i] = k;
+      bucketCount[k]++;
+    }
+
+    var sum = 0;
+    for (var b = 0; b < BUCKETS; b++) {
+      var c = bucketCount[b];
+      bucketCount[b] = sum;
+      sum += c;
+    }
+
+    var dst = orderArr;
+    for (i = 0; i < COUNT; i++) {
+      var kk = keyArr[i];
+      dst[bucketCount[kk]++] = i;
+    }
+
+    gl.bindTexture(gl.TEXTURE_2D, orderTex);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, ORDER_W, orderH, gl.RED_INTEGER, gl.UNSIGNED_INT, orderArr);
+
+    sortMs = performance.now() - t0;
+  }
+
+  function identityOrder() {
+    for (var i = 0; i < COUNT; i++) orderArr[i] = i;
+    gl.bindTexture(gl.TEXTURE_2D, orderTex);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, ORDER_W, orderH, gl.RED_INTEGER, gl.UNSIGNED_INT, orderArr);
+  }
+
+  /* ---------------- 渲染目标 ---------------- */
+
+  var sceneRT = null, bloomA = null, bloomB = null;
+  var W = 0, H = 0, DPR = 1;
+
+  function createTarget(w, h, useFloat) {
+    var tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(
+      gl.TEXTURE_2D, 0,
+      useFloat ? gl.RGBA16F : gl.RGBA8,
+      w, h, 0,
+      gl.RGBA,
+      useFloat ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE,
+      null
+    );
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+    var fbo = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+
+    var ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
+    if (!ok && useFloat) {
+      gl.deleteFramebuffer(fbo);
+      gl.deleteTexture(tex);
+      return createTarget(w, h, false);
+    }
+
+    return { tex: tex, fbo: fbo, w: w, h: h };
+  }
+
+  function disposeTarget(t) {
+    if (!t) return;
+    gl.deleteFramebuffer(t.fbo);
+    gl.deleteTexture(t.tex);
+  }
+
+  function resize() {
+    var rect = canvas.getBoundingClientRect();
+    var dpr = Math.min(window.devicePixelRatio || 1, 1.35) * quality;
+    W = Math.max(320, Math.round(rect.width * dpr));
+    H = Math.max(240, Math.round(rect.height * dpr));
+    DPR = dpr;
+    canvas.width = W;
+    canvas.height = H;
+
+    disposeTarget(sceneRT); disposeTarget(bloomA); disposeTarget(bloomB);
+    sceneRT = createTarget(W, H, floatOK);
+
+    var bw = Math.max(2, W >> 2);
+    var bh = Math.max(2, H >> 2);
+    bloomA = createTarget(bw, bh, true);
+    bloomB = createTarget(bw, bh, true);
+  }
+
+  var quality = 1;
+  var stride = 1;
+  var qLevel = 0;
+  var QUALITY_STEPS = [1, 0.9, 0.8, 0.7, 0.62];
+  var STRIDE_STEPS = [1, 1, 1, 2, 2];
+
+  function applyQualityLevel() {
+    var nextQ = QUALITY_STEPS[qLevel];
+    stride = STRIDE_STEPS[qLevel];
+    if (Math.abs(nextQ - quality) > 0.001) {
+      quality = nextQ;
+      resize();
+    }
+  }
+
+  window.addEventListener('resize', function () {
+    clearTimeout(resize._t);
+    resize._t = setTimeout(resize, 120);
+  });
+
+  /* ---------------- 相机 ---------------- */
+
+  var cam = {
+    theta: 0.85,
+    phi: 1.19,
+    dist: params.dist,
+    target: [0, 0.03, 0]
+  };
+
+  var drag = { active: false, x: 0, y: 0, moved: false };
+
+  canvas.addEventListener('pointerdown', function (e) {
+    drag.active = true;
+    drag.moved = false;
+    drag.x = e.clientX;
+    drag.y = e.clientY;
+    canvas.setPointerCapture(e.pointerId);
+    canvas.classList.add('dragging');
+  });
+
+  canvas.addEventListener('pointermove', function (e) {
+    if (!drag.active) return;
+    var dx = e.clientX - drag.x;
+    var dy = e.clientY - drag.y;
+    if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true;
+    cam.theta -= dx * 0.0062;
+    cam.phi = clamp(cam.phi + dy * 0.0052, 0.18, Math.PI - 0.18);
+    drag.x = e.clientX;
+    drag.y = e.clientY;
+  });
+
+  function endDrag(e) {
+    if (!drag.active) return;
+    drag.active = false;
+    canvas.classList.remove('dragging');
+    if (e && e.pointerId !== undefined && canvas.hasPointerCapture(e.pointerId)) {
+      canvas.releasePointerCapture(e.pointerId);
+    }
+  }
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', endDrag);
+
+  canvas.addEventListener('wheel', function (e) {
+    if (!e.ctrlKey && !e.metaKey) return;
+    e.preventDefault();
+    params.dist = clamp(params.dist + Math.sign(e.deltaY) * 0.25, 2.8, 8.0);
+    cam.dist = params.dist;
+    syncRange('dist', Math.round(params.dist * 10));
+  }, { passive: false });
+
+  /* ---------------- 尺寸变化 ---------------- */
+
+  var lastTs = performance.now();
+  var frames = 0, fpsAcc = 0, fpsTimer = 0;
+  var shownFps = 0;
+  var paused = false, rafId = 0;
+  var camSig = { theta: -999, phi: -999, dist: -999 };
+  var sortedOnce = false, sortRuns = 0, frameCount = 0;
+
+  function step(ts) {
+    if (paused) { rafId = 0; return; }
+    var realMs = Math.max(0, ts - lastTs);
+    /* 帧时长夹紧只用于动画平滑；统计与自适应都用真实耗时，否则卡到 2fps 时会被低估十倍 */
+    var dt = Math.min(0.05, realMs / 1000);
+    lastTs = ts;
+
+    if (params.autoRotate && !drag.active) {
+      cam.theta += dt * 0.11;
+    }
+
+    cam.dist += (params.dist - cam.dist) * Math.min(1, dt * 8);
+
+    /* 相机没动就不用重排（静态构图下这是最省的一刀） */
+    var moving = !sortedOnce ||
+      Math.abs(cam.theta - camSig.theta) > 1e-5 ||
+      Math.abs(cam.phi - camSig.phi) > 1e-5 ||
+      Math.abs(cam.dist - camSig.dist) > 1e-4;
+
+    var aspect = W / H;
+    var frame = aspect < 1 ? clamp(Math.pow(0.88 / aspect, 0.78), 1, 1.9) : 1;
+    var dist = cam.dist * frame;
+
+    var cp = Math.cos(cam.phi), sp = Math.sin(cam.phi);
+    var eye = [
+      cam.target[0] + dist * cp * Math.cos(cam.theta),
+      cam.target[1] + dist * sp,
+      cam.target[2] + dist * cp * Math.sin(cam.theta)
+    ];
+    var fwd = norm(sub(cam.target, eye));
+    var up = Math.abs(Math.cos(cam.phi)) < 0.02 ? [0, 0, 1] : [0, 1, 0];
+
+    var view = lookAt(eye, cam.target, up);
+    var proj = perspective(0.80, aspect, 0.1, 40);
+
+    if (params.sort && moving) {
+      sortSplats(eye, fwd);
+      camSig.theta = cam.theta; camSig.phi = cam.phi; camSig.dist = cam.dist;
+      sortedOnce = true;
+      sortRuns++;
+    }
+
+    /* --- 场景 --- */
+    gl.bindFramebuffer(gl.FRAMEBUFFER, sceneRT.fbo);
+    gl.viewport(0, 0, W, H);
+    gl.disable(gl.BLEND);
+    gl.disable(gl.DEPTH_TEST);
+    gl.clearColor(0, 0, 0, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+
+    gl.useProgram(bgProg.p);
+    gl.uniform2f(bgProg.u.uRes, W, H);
+    gl.uniform1f(bgProg.u.uTime, reduceMotion ? 0 : ts * 0.001);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    gl.useProgram(splatProg.p);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, orderTex);
+    gl.uniform1i(splatProg.u.uOrder, 0);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, texPos);
+    gl.uniform1i(splatProg.u.uPos, 1);
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, texCovA);
+    gl.uniform1i(splatProg.u.uCovA, 2);
+    gl.activeTexture(gl.TEXTURE3);
+    gl.bindTexture(gl.TEXTURE_2D, texCovB);
+    gl.uniform1i(splatProg.u.uCovB, 3);
+    gl.activeTexture(gl.TEXTURE4);
+    gl.bindTexture(gl.TEXTURE_2D, texCol);
+    gl.uniform1i(splatProg.u.uCol, 4);
+
+    gl.uniformMatrix4fv(splatProg.u.uView, false, view);
+    gl.uniformMatrix4fv(splatProg.u.uProj, false, proj);
+    gl.uniform2f(splatProg.u.uViewport, W, H);
+    gl.uniform1i(splatProg.u.uTexW, TEX_W);
+    gl.uniform1i(splatProg.u.uOrderW, ORDER_W);
+    gl.uniform1i(splatProg.u.uStride, stride);
+    gl.uniform1f(splatProg.u.uDensity, params.density);
+    gl.uniform1f(splatProg.u.uScaleMul, params.size);
+    gl.uniform1i(splatProg.u.uPointMode, params.points ? 1 : 0);
+    gl.uniform3fv(splatProg.u.uCamPos, eye);
+    gl.uniform3fv(splatProg.u.uLightDir, norm([0.55, 0.85, 0.62]));
+    gl.uniform3fv(splatProg.u.uRimColor, rimColor);
+    gl.uniform3fv(splatProg.u.uInnerColor, innerColor);
+    gl.uniform1f(splatProg.u.uFresnel, 2.2);
+    gl.uniform1f(splatProg.u.uGlow, params.glow);
+    gl.uniform1f(splatProg.u.uAlpha, params.glass);
+    gl.uniform1f(splatProg.u.uHue, hue);
+
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, Math.ceil(COUNT / stride));
+    gl.disable(gl.BLEND);
+
+    /* --- bloom --- */
+    gl.bindFramebuffer(gl.FRAMEBUFFER, bloomA.fbo);
+    gl.viewport(0, 0, bloomA.w, bloomA.h);
+    gl.useProgram(brightProg.p);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, sceneRT.tex);
+    gl.uniform1i(brightProg.u.uSrc, 0);
+    gl.uniform1f(brightProg.u.uThreshold, 1.05);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    gl.useProgram(blurProg.p);
+    gl.uniform1i(blurProg.u.uSrc, 0);
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, bloomB.fbo);
+    gl.bindTexture(gl.TEXTURE_2D, bloomA.tex);
+    gl.uniform2f(blurProg.u.uDir, 1 / bloomA.w, 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, bloomA.fbo);
+    gl.bindTexture(gl.TEXTURE_2D, bloomB.tex);
+    gl.uniform2f(blurProg.u.uDir, 0, 1 / bloomA.h);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, bloomB.fbo);
+    gl.bindTexture(gl.TEXTURE_2D, bloomA.tex);
+    gl.uniform2f(blurProg.u.uDir, 2.2 / bloomA.w, 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, bloomA.fbo);
+    gl.bindTexture(gl.TEXTURE_2D, bloomB.tex);
+    gl.uniform2f(blurProg.u.uDir, 0, 2.2 / bloomA.h);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    /* --- 合成 --- */
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, W, H);
+    gl.useProgram(compProg.p);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, sceneRT.tex);
+    gl.uniform1i(compProg.u.uScene, 0);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, bloomA.tex);
+    gl.uniform1i(compProg.u.uBloom, 1);
+    gl.uniform2f(compProg.u.uRes, W, H);
+    gl.uniform1f(compProg.u.uTime, reduceMotion ? 0 : ts * 0.001);
+    gl.uniform1f(compProg.u.uBloomInt, params.bloom * 0.62);
+    gl.uniform1f(compProg.u.uChroma, params.chroma);
+    gl.uniform1f(compProg.u.uExposure, 1.08);
+    gl.uniform1f(compProg.u.uGrain, 0.026);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    /* --- 统计 --- */
+    frames++;
+    frameCount++;
+    fpsAcc += realMs / 1000;
+    fpsTimer += realMs / 1000;
+    if (fpsTimer > 0.5) {
+      shownFps = Math.round(frames / fpsAcc);
+      frames = 0; fpsAcc = 0; fpsTimer = 0;
+      updateStats();
+      adaptQuality(realMs, ts);
+    }
+
+    rafId = requestAnimationFrame(step);
+  }
+
+  /* ---------------- 自适应画质 ---------------- */
+
+  var emaMs = 16.7, lastAdapt = 0, warmFrom = 0;
+
+  function adaptQuality(frameMs, now) {
+    if (!params.autoQuality) return;
+    /* 首帧含着色器编译与纹理上传，别让这段噪声把画质先降一级 */
+    if (!warmFrom) { warmFrom = now; return; }
+    if (now - warmFrom < 1500) return;
+    emaMs = emaMs * 0.82 + frameMs * 0.18;
+    if (now - lastAdapt < 850) return;
+    if (emaMs > 1000 / 48 && qLevel < QUALITY_STEPS.length - 1) {
+      qLevel++;
+      applyQualityLevel();
+      lastAdapt = now;
+    } else if (emaMs < 1000 / 58 && qLevel > 0) {
+      qLevel--;
+      applyQualityLevel();
+      lastAdapt = now;
+    }
+  }
+
+  /* ---------------- 离屏 / 后台暂停 ---------------- */
+
+  function resume() {
+    if (!paused) return;
+    paused = false;
+    lastTs = performance.now();
+    if (!rafId) rafId = requestAnimationFrame(step);
+  }
+
+  function pause() {
+    paused = true;
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+  }
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) pause(); else resume();
+  });
+
+  if ('IntersectionObserver' in window) {
+    var stageEl = document.getElementById('stage');
+    if (stageEl) {
+      new IntersectionObserver(function (rows) {
+        var visible = rows.some(function (r) { return r.isIntersecting; });
+        if (visible && !document.hidden) resume(); else pause();
+      }, { threshold: 0.01 }).observe(stageEl);
+    }
+  }
+
+  /* ---------------- UI ---------------- */
+
+  function $(id) { return document.getElementById(id); }
+
+  var hudFps = $('hudFps'), hudSort = $('hudSort'), hudSplats = $('hudSplats'), chipSplats = $('chipSplats');
+  var perfFps = $('perfFps'), perfSort = $('perfSort');
+
+  var fmt = new Intl.NumberFormat('en-US');
+
+  function updateStats() {
+    hudFps.textContent = shownFps;
+    hudSort.textContent = sortMs.toFixed(1);
+    if (!perfFps.dataset.set) {
+      perfFps.textContent = shownFps + ' fps';
+      perfSort.textContent = sortMs.toFixed(1) + ' ms';
+      perfFps.dataset.set = '1';
+    }
+  }
+
+  var RANGE_IDS = ['density', 'size', 'dist', 'glass', 'glow', 'chroma', 'bloom'];
+
+  function syncRange(id, value) {
+    var el = $(id);
+    if (el) el.value = value;
+  }
+
+  function readRange(id, scale) {
+    return parseFloat($(id).value) * scale;
+  }
+
+  var outputs = {
+    density: function (v) { return Math.round(v * 100) + '%'; },
+    size: function (v) { return v.toFixed(2) + '×'; },
+    dist: function (v) { return v.toFixed(1); },
+    glass: function (v) { return v.toFixed(2); },
+    glow: function (v) { return v.toFixed(2); },
+    chroma: function (v) { return v.toFixed(2); },
+    bloom: function (v) { return v.toFixed(2); }
+  };
+
+  function applyParam(id, value) {
+    if (id === 'density') params.density = value;
+    else if (id === 'size') params.size = value;
+    else if (id === 'dist') params.dist = value;
+    else if (id === 'glass') params.glass = value;
+    else if (id === 'glow') params.glow = value;
+    else if (id === 'chroma') params.chroma = value;
+    else if (id === 'bloom') params.bloom = value;
+    var out = $(id + 'Out');
+    if (out) out.textContent = outputs[id](value);
+  }
+
+  RANGE_IDS.forEach(function (id) {
+    var el = $(id);
+    el.addEventListener('input', function () {
+      var raw = parseFloat(el.value);
+      var value;
+      if (id === 'density') value = raw / 100;
+      else if (id === 'size') value = raw / 100;
+      else if (id === 'dist') value = raw / 10;
+      else value = raw / 100;
+      applyParam(id, value);
+      markPreset(null);
+    });
+  });
+
+  function initRanges() {
+    syncRange('density', Math.round(params.density * 100));
+    syncRange('size', Math.round(params.size * 100));
+    syncRange('dist', Math.round(params.dist * 10));
+    syncRange('glass', Math.round(params.glass * 100));
+    syncRange('glow', Math.round(params.glow * 100));
+    syncRange('chroma', Math.round(params.chroma * 100));
+    syncRange('bloom', Math.round(params.bloom * 100));
+    RANGE_IDS.forEach(function (id) { applyParam(id, params[id]); });
+  }
+
+  function markPreset(name) {
+    currentPreset = name;
+    document.querySelectorAll('.preset').forEach(function (b) {
+      b.setAttribute('aria-pressed', b.dataset.preset === name ? 'true' : 'false');
+    });
+  }
+
+  function usePreset(name) {
+    var p = PRESETS[name];
+    if (!p) return;
+    params.glass = p.glass;
+    params.glow = p.glow;
+    params.chroma = p.chroma;
+    params.bloom = p.bloom;
+    hue = 0;
+    rimColor = p.rim.slice();
+    innerColor = p.inner.slice();
+    if (p.palette) { PALETTE = p.palette; recolor(); }
+    [['glass', p.glass], ['glow', p.glow], ['chroma', p.chroma], ['bloom', p.bloom]].forEach(function (pair) {
+      applyParam(pair[0], pair[1]);
+      if (pair[0] !== 'glass') syncRange(pair[0], Math.round(pair[1] * 100));
+      else syncRange('glass', Math.round(pair[1] * 100));
+    });
+    markPreset(name);
+  }
+
+  document.querySelectorAll('.preset').forEach(function (btn) {
+    btn.addEventListener('click', function () { usePreset(btn.dataset.preset); });
+  });
+
+  function bindSwitch(id, key, onChange) {
+    var el = $(id);
+    el.addEventListener('click', function () {
+      var next = el.getAttribute('aria-checked') !== 'true';
+      el.setAttribute('aria-checked', next ? 'true' : 'false');
+      params[key] = next;
+      if (onChange) onChange(next);
+    });
+    return el;
+  }
+
+  bindSwitch('sortToggle', 'sort', function (on) {
+    /* 重新开启时把排序状态清掉，否则「相机没动就不重排」会让它停在未排序的恒等顺序上 */
+    sortedOnce = false;
+    if (!on) identityOrder();
+  });
+  bindSwitch('pointToggle', 'points');
+  bindSwitch('rotateToggle', 'autoRotate');
+  bindSwitch('qualityToggle', 'autoQuality', function () {
+    qLevel = 0;
+    applyQualityLevel();
+    emaMs = 16.7;
+    warmFrom = 0;
+  });
+
+  $('resetBtn').addEventListener('click', function () {
+    Object.assign(params, DEFAULTS);
+    params.autoRotate = !reduceMotion;
+    hue = 0;
+    rimColor = PRESETS.frost.rim.slice();
+    innerColor = PRESETS.frost.inner.slice();
+    PALETTE = PRESETS.frost.palette;
+    recolor();
+    initRanges();
+    markPreset('frost');
+    $('sortToggle').setAttribute('aria-checked', params.sort ? 'true' : 'false');
+    $('pointToggle').setAttribute('aria-checked', 'false');
+    $('rotateToggle').setAttribute('aria-checked', params.autoRotate ? 'true' : 'false');
+    $('qualityToggle').setAttribute('aria-checked', params.autoQuality ? 'true' : 'false');
+    qLevel = 0;
+    applyQualityLevel();
+    emaMs = 16.7;
+    warmFrom = 0;
+    sortedOnce = false;
+    if (!params.sort) identityOrder();
+  });
+
+  /* 移动端面板 */
+  var panel = $('panel');
+  var panelToggle = $('panelToggle');
+  var panelClose = $('panelClose');
+
+  function setPanel(open) {
+    panel.classList.toggle('open', open);
+    panelToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open) {
+      var first = panel.querySelector('button, input');
+      if (first) first.focus({ preventScroll: true });
+    }
+  }
+
+  panelToggle.addEventListener('click', function () { setPanel(true); });
+  panelClose.addEventListener('click', function () { setPanel(false); panelToggle.focus(); });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && panel.classList.contains('open')) setPanel(false);
+  });
+
+  /* 复制配方 */
+  $('copyBtn').addEventListener('click', function () {
+    var btn = this;
+    var text = $('glassCode').innerText;
+    var done = function () {
+      btn.dataset.done = '1';
+      btn.textContent = '已复制';
+      setTimeout(function () { btn.dataset.done = '0'; btn.textContent = '复制'; }, 1800);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text); done(); });
+    } else {
+      fallbackCopy(text);
+      done();
+    }
+  });
+
+  function fallbackCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch (err) { /* ignore */ }
+    document.body.removeChild(ta);
+  }
+
+  /* 入场动画 */
+  if ('IntersectionObserver' in window && !reduceMotion) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('in');
+          io.unobserve(entry.target);
+        }
+      });
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.12 });
+    document.querySelectorAll('.reveal').forEach(function (el) { io.observe(el); });
+  } else {
+    document.querySelectorAll('.reveal').forEach(function (el) { el.classList.add('in'); });
+  }
+
+  /* 初始外观 */
+  chipSplats.textContent = fmt.format(COUNT);
+  hudSplats.textContent = fmt.format(COUNT);
+  $('sortToggle').setAttribute('aria-checked', 'true');
+  $('pointToggle').setAttribute('aria-checked', 'false');
+  $('rotateToggle').setAttribute('aria-checked', params.autoRotate ? 'true' : 'false');
+  $('qualityToggle').setAttribute('aria-checked', params.autoQuality ? 'true' : 'false');
+
+  initRanges();
+  resize();
+  identityOrder();
+  requestAnimationFrame(step);
+
+  /* 调试接口（供自动化验收） */
+  window.__glassLab = {
+    count: COUNT,
+    stats: function () {
+      return {
+        fps: shownFps,
+        sortMs: Number(sortMs.toFixed(2)),
+        drawn: Math.round(COUNT * params.density),
+        stride: stride,
+        quality: Number(quality.toFixed(2)),
+        autoQuality: params.autoQuality,
+        paused: paused,
+        sortRuns: sortRuns,
+        frames: frameCount,
+        autoRotate: params.autoRotate,
+        sort: params.sort,
+        width: W,
+        height: H,
+        float: floatOK,
+        density: params.density,
+        preset: currentPreset
+      };
+    },
+    set: function (key, value) { params[key] = value; },
+    preset: usePreset,
+    togglePanel: setPanel
+  };
+})();
+</script>
+</body>
+</html>
