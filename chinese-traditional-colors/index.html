@@ -117,7 +117,9 @@ body[data-active-view="immersive"] .project-home-link { display: none; }
   transition: opacity 0.75s ease;
   will-change: opacity;
 }
-.home-reference-leaf-layer { position: fixed; inset: 0; z-index: 0; contain: strict; overflow: hidden; pointer-events: none; }
+/* z-index 1：柔光罩 #home::before 也是 1 且排在 DOM 更前，飘落层要压在它上面才看得见；
+   .home-inner 同为 1 但 DOM 更后，所以文字仍在最上层，对比度不受影响。 */
+.home-reference-leaf-layer { position: fixed; inset: 0; z-index: 1; contain: strict; overflow: hidden; pointer-events: none; }
 body[data-home-motion="off"] .home-reference-leaf-layer { display: none; }
 body[data-home-motion="off"] .cover h1 strong { animation: none !important; }
 .home-reference-leaf {
@@ -375,6 +377,15 @@ body[data-home-motion="off"] .cover h1 strong { animation: none !important; }
   /* z-index 1：伪元素排在 #homeBg 之前，用 0 会被背景盖掉；.home-inner 同为 1 但在 DOM 更后，仍在上层 */
   content: ''; position: fixed; inset: 0; z-index: 1; pointer-events: none;
   background: linear-gradient(180deg, var(--home-veil) 0%, var(--home-veil) 46%, var(--home-veil-fade) 84%);
+}
+/* 宽屏时两侧 17% 不承载首屏文字（.home-inner 限宽 1000px），把柔光罩在边缘淡掉，
+   节气渐变和飘落粒子能在两侧恢复浓度；文字所在的中间列仍是满强度，对比度不受影响。
+   窄屏文字几乎顶到两边，保持整屏满强度。 */
+@media (min-width: 1000px) {
+  #home::before {
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 17%, #000 83%, transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0, #000 17%, #000 83%, transparent 100%);
+  }
 }
 /* 窄屏首屏文字整体下移（1440 时在 34%~44%，390 时在 51%~64%），
    淡出点要跟着后移，否则节气行正好落在衰减段上（实测背景亮度掉到 0.46）。 */
