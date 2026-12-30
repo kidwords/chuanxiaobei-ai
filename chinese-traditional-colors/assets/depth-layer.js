@@ -12,8 +12,13 @@
 (function () {
   'use strict';
 
-  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   if (window.matchMedia && window.matchMedia('(hover: none)').matches) return;
+
+  function depthReducedMotion() {
+    return typeof shouldReduceHomeMotion === 'function'
+      ? !!shouldReduceHomeMotion()
+      : !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
 
   var TILT = 11;      // 最大倾斜角（度）
   var LIFT = 46;      // Z 轴抬升（px）
@@ -78,10 +83,19 @@
     if (el) el.style.transform = '';
   }
 
+  function clearMotionState() {
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    clearCard(active);
+    resetLayers();
+    active = null;
+    pending = null;
+  }
+
   function applyTilt() {
     raf = 0;
     var p = pending;
     if (!p) return;
+    if (depthReducedMotion()) { clearMotionState(); return; }
     var el = p.el;
     if (!el || !el.isConnected) return;
     var r = el.getBoundingClientRect();
@@ -110,6 +124,7 @@
   }
 
   document.addEventListener('pointermove', function (e) {
+    if (depthReducedMotion()) { if (active || pending || raf) clearMotionState(); return; }
     var t = e.target;
     var el = t && t.closest ? t.closest(SEL) : null;
 
@@ -143,6 +158,7 @@
   var bg = document.getElementById('homeBg') || document.querySelector('.home-bg');
   if (bg) {
     document.addEventListener('pointermove', function (e) {
+      if (depthReducedMotion()) { if (bg.style.transform) bg.style.transform = ''; return; }
       var dx = e.clientX / window.innerWidth - 0.5;
       var dy = e.clientY / window.innerHeight - 0.5;
       bg.style.transform =

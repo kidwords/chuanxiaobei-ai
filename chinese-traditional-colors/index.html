@@ -168,9 +168,7 @@ body[data-active-view="immersive"] .project-home-link { display: none; }
   transition: opacity 0.75s ease;
   will-change: opacity;
 }
-/* z-index 1：柔光罩 #home::before 也是 1 且排在 DOM 更前，飘落层要压在它上面才看得见；
-   .home-inner 同为 1 但 DOM 更后，所以文字仍在最上层，对比度不受影响。 */
-.home-reference-leaf-layer { position: fixed; inset: 0; z-index: 1; contain: strict; overflow: hidden; pointer-events: none; }
+.home-reference-leaf-layer { position: fixed; inset: 0; z-index: 0; contain: strict; overflow: hidden; pointer-events: none; }
 body[data-home-motion="off"] .home-reference-leaf-layer { display: none; }
 body[data-home-motion="off"] .cover h1 strong { animation: none !important; }
 .home-reference-leaf {
@@ -404,71 +402,22 @@ body[data-home-motion="off"] .cover h1 strong { animation: none !important; }
   70% { transform: translate3d(calc(var(--season-drift) * 0.66), 70vh, 0) rotate(220deg) scale(0.92); }
   100% { transform: translate3d(var(--season-drift), calc(100vh + 70px), 0) rotate(320deg) scale(0.8); opacity: 0; }
 }
-/* 首页墨色：由 updateHomeTextColors() 按整条节气渐变的平均明度切换 is-dark */
-#home {
-  --home-ink: #141414;
-  --home-ink-soft: rgba(20, 20, 20, 0.80);
-  --home-ink-faint: rgba(20, 20, 20, 0.72);
-  --home-accent: #7d3f17;
-  --home-veil: rgba(255, 255, 255, 0.66);
-  --home-veil-fade: rgba(255, 255, 255, 0);
-}
-#home.is-dark {
-  --home-ink: #f7f6f3;
-  --home-ink-soft: rgba(247, 246, 243, 0.84);
-  --home-ink-faint: rgba(247, 246, 243, 0.74);
-  --home-accent: #ffcf9e;
-  --home-veil: rgba(0, 0, 0, 0.46);
-  --home-veil-fade: rgba(0, 0, 0, 0);
-}
-/* 文字承载：渐变明暗起伏下单一墨色必然有一侧塌陷（霜降 #DFD7C2→#B15A43 上
-   白字最差 1.34、黑字最差 3.84，都过不了 4.5），所以先给背景加一层柔光。
-   必须做成整屏一层、上浓下淡：垫在文字后面当方板会露出硬边。 */
-#home::before {
-  /* z-index 1：伪元素排在 #homeBg 之前，用 0 会被背景盖掉；.home-inner 同为 1 但在 DOM 更后，仍在上层 */
-  content: ''; position: fixed; inset: 0; z-index: 1; pointer-events: none;
-  background: linear-gradient(180deg, var(--home-veil) 0%, var(--home-veil) 46%, var(--home-veil-fade) 84%);
-}
-/* 宽屏时两侧 17% 不承载首屏文字（.home-inner 限宽 1000px），把柔光罩在边缘淡掉，
-   节气渐变和飘落粒子能在两侧恢复浓度；文字所在的中间列仍是满强度，对比度不受影响。
-   窄屏文字几乎顶到两边，保持整屏满强度。 */
-@media (min-width: 1000px) {
-  #home::before {
-    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 17%, #000 83%, transparent 100%);
-    mask-image: linear-gradient(90deg, transparent 0, #000 17%, #000 83%, transparent 100%);
-  }
-}
-/* 窄屏首屏文字整体下移（1440 时在 34%~44%，390 时在 51%~64%），
-   淡出点要跟着后移，否则节气行正好落在衰减段上（实测背景亮度掉到 0.46）。 */
-@media (max-width: 700px) {
-  #home::before {
-    background: linear-gradient(180deg, var(--home-veil) 0%, var(--home-veil) 68%, var(--home-veil-fade) 100%);
-  }
-}
-/* 单色背景只是纯色，没有渐变需要柔光罩压亮/压暗，隐藏柔光罩还原纯色；混色渐变保留 */
-#home.is-solid-bg::before { display: none; }
 /* Cover */
 .cover { text-align: center; padding: 2rem 0 2.5rem; }
 .cover h1 {
   font-size: 2.6rem; font-weight: 200; letter-spacing: 0.12em;
-  margin-bottom: 0.5rem; color: var(--home-ink);
+  margin-bottom: 0.5rem; color: #1a1a1a;
 }
 .cover h1 strong {
   font-weight: 700;
-  /* 彩虹裁字：首屏 JS 会用 65 个色标的渐变覆盖这条内联，并随动画整条掠过这一个字，
-     所以每一档都要单独过对比度，不能按当下露出来的那一小段调。 */
-  background-image: linear-gradient(115deg, #fff799 0%, #f3a694 8%, #d12920 16%, #e18a3b 24%, #f7d154 32%, #c67915 40%, #4c8045 48%, #3d8e86 56%, #00a6a6 64%, #3271ae 72%, #9b8ea9 80%, #903754 88%, #a14fb5 94%, #fff799 100%);
-  background-size: 1200% 100%;
+  background: linear-gradient(115deg, #fff799 0%, #f3a694 8%, #d12920 16%, #e18a3b 24%, #f7d154 32%, #c67915 40%, #4c8045 48%, #3d8e86 56%, #00a6a6 64%, #3271ae 72%, #9b8ea9 80%, #903754 88%, #a14fb5 94%, #fff799 100%);
+  background-size: 5200% 100%;
   -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
   text-shadow: 0 4px 18px rgba(84,82,120,0.12);
   animation: title-lightflow 600s linear infinite;
   will-change: background-position;
   backface-visibility: hidden;
 }
-/* 暗色调：浅墨细笔画压在暗场上会「发虚」——笔画边缘没有可借力的对比，
-   字重和外侧辉光各补一点，把轮廓重新立起来（浅底不加，加了会糊）。 */
-#home.is-dark .cover h1 { font-weight: 300; text-shadow: 0 2px 18px rgba(0, 0, 0, 0.36); }
-#home.is-dark .cover h1 strong { text-shadow: none; filter: drop-shadow(0 2px 12px rgba(0, 0, 0, 0.42)); }
 @keyframes title-lightflow {
   from { background-position: 0% 50%; }
   to { background-position: 100% 50%; }
@@ -483,11 +432,11 @@ body[data-home-motion="off"] .cover h1 strong { animation: none !important; }
   body:not([data-home-motion="on"]) .home-bg { transition: none; }
   body:not([data-home-motion="on"]) .home-reference-leaf-layer { display: none; }
 }
-.cover .sub { font-size: 0.95rem; color: var(--home-ink-soft); letter-spacing: 0.06em; margin-bottom: 1.5rem; }
+.cover .sub { font-size: 0.95rem; color: #888; letter-spacing: 0.06em; margin-bottom: 1.5rem; }
 
 /* Project intro */
 .intro-box {
-  background: var(--home-intro-bg, rgba(255,255,255,0.72));
+  background: rgba(255,255,255,0.72);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border-radius: 16px;
@@ -496,7 +445,7 @@ body[data-home-motion="off"] .cover h1 strong { animation: none !important; }
   margin-bottom: 2rem;
   box-shadow: 0 4px 20px rgba(0,0,0,0.04);
 }
-.intro-box p { font-size: 0.92rem; line-height: 1.8; color: var(--home-ink-soft); }
+.intro-box p { font-size: 0.92rem; line-height: 1.8; color: #555; }
 .intro-box p + p { margin-top: 0.6rem; }
 
 /* 首页操作栏：将页面跳转与当前页工具分组，降低误触并保持移动端可用 */
@@ -570,8 +519,8 @@ body.home-focus #home .home-focus-exit { display: inline-flex; align-items: cent
 /* Solar terms */
 .solar-title { font-size: 0.8rem; font-weight: 600; color: #aaa; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 0.8rem; }
 .solar-section { margin-bottom: 2rem; }
-.solar-section-label { font-size: 1.1rem; font-weight: 700; margin-bottom: 0.15rem; color: var(--home-ink); }
-.solar-section-hint { margin-bottom: 0.6rem; color: var(--home-ink-soft); font-size: 0.72rem; letter-spacing: 0.02em; }
+.solar-section-label { font-size: 1.1rem; font-weight: 700; margin-bottom: 0.15rem; color: #333; }
+.solar-section-hint { margin-bottom: 0.6rem; color: #777; font-size: 0.72rem; letter-spacing: 0.02em; }
 .solar-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; max-width: 936px; margin-inline: auto; }
 .solar-group {
   min-width: 0;
@@ -626,11 +575,9 @@ body.home-focus #home .home-focus-exit { display: inline-flex; align-items: cent
 
 .home-footer { text-align: center; padding: 2rem 0; color: #bbb; font-size: 0.78rem; }
 .solar-term-hero { text-align: center; padding: 0.6rem 0 0.3rem; font-size: 1.25rem; color: #555; letter-spacing: 0.5px; margin-top: 0.3rem; line-height: 1.6; }
-/* 主次靠墨色浓淡区分，不要用 opacity ：元素级透明度会把文字整体混向背景，
-   深字压深背景时对比度会直接塌到 2.7（实测 .st-next / .st-date）。 */
-.solar-term-hero .st-date { font-weight: 500; color: var(--home-ink-soft); }
-.solar-term-hero .st-current { font-weight: 700; font-size: 1.4rem; color: var(--home-accent); }
-.solar-term-hero .st-next { color: var(--home-ink-soft); }
+.solar-term-hero .st-date { font-weight: 500; opacity: 0.7; }
+.solar-term-hero .st-current { font-weight: 700; font-size: 1.4rem; color: #b06a3b; }
+.solar-term-hero .st-next { opacity: 0.65; }
 
 /* Solar gallery cards */
 .solar-gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 24px; }
@@ -1878,6 +1825,10 @@ body.home-focus #home .home-focus-exit { display: inline-flex; align-items: cent
 /* VIEW 3: HEX COLOR WALL          */
 /* ============================== */
 .color-wall-bg { display:none; position:fixed; inset:0; z-index:0; pointer-events:none; background-color:#e7ede9; background-image:radial-gradient(ellipse at 12% 18%,rgba(255,255,255,.48),transparent 44%),radial-gradient(ellipse at 88% 82%,rgba(255,255,255,.24),transparent 46%),linear-gradient(135deg,rgba(255,255,255,.18),rgba(255,255,255,0)); transition:background-color .75s ease; will-change:background-color; }
+/* 全部浏览：页面级过渡层压在 #colorWallBg(0) 之上、.gallery-inner(1) 之下；
+   色墙自身不再做 background-color 过渡，避免与 overlay 双重缓动 */
+body[data-active-view="gallery"] .page-bg-transition { z-index: 1; }
+body[data-active-view="gallery"] .color-wall-bg { transition: none; }
 #gallery.active .color-wall-bg { display:block; }
 .color-wall-content { position:relative; z-index:1; display:grid; grid-template-columns:minmax(0,1fr) minmax(280px,340px); gap:20px; align-items:start; }
 .color-wall-browser {
@@ -2622,50 +2573,7 @@ body.home-focus #home .home-focus-exit { display: inline-flex; align-items: cent
   body:not([data-home-motion="on"]) #colorEntrance .color-entrance-main-card { opacity:1; transform:translate(-50%,-100%) rotate(-1.2deg) scale(1); }
 }
 
-</style>
-</head>
-<body>
-<div class="color-entrance" id="colorEntrance" role="dialog" aria-modal="true" aria-labelledby="mainCardArtTitle" aria-describedby="colorEntranceHint" aria-hidden="true" tabindex="-1">
-  <div class="color-entrance-stage">
-    <div class="color-entrance-spectrum" id="colorEntranceSpectrum" aria-hidden="true"></div>
-    <div class="color-entrance-ribbon" id="colorEntranceRibbon" aria-hidden="true"></div>
-    <div class="color-entrance-shards" id="colorEntranceShards" aria-hidden="true"></div>
-    <div class="color-entrance-physical" aria-hidden="true">
-      <div class="color-entrance-paper-fan" id="colorEntrancePaperFan"></div>
-      <div class="color-entrance-pivot"><span class="color-entrance-pivot-pin"></span></div>
-      <div class="color-entrance-table-shadow"></div>
-      <div class="color-entrance-main-card">
-        <div class="color-entrance-main-card-paper">
-          <div class="color-entrance-main-card-topline"><span>全新款</span><span>CS · 384</span></div>
-          <div class="color-entrance-main-card-art">
-            <span class="main-card-art-cover">
-              <span class="main-card-art-cover-copy"><small>全新款</small><em>TRADITIONAL COLORS</em></span>
-              <i class="main-card-art-branch" aria-hidden="true"></i>
-            </span>
-            <span class="main-card-art-wave"><b>流云</b></span>
-            <span class="main-card-art-flower"><b>花卉</b></span>
-            <span class="main-card-art-vermilion"><b>朱砂</b></span>
-            <span class="main-card-art-dark"><b>锦色</b></span>
-            <strong class="main-card-art-title" id="mainCardArtTitle" aria-label="中国传统色卡"><span class="main-card-art-title-main" aria-hidden="true"><i>中</i><i>国</i><i>传</i><i>统</i><i>色</i></span><span class="main-card-art-title-mark" aria-hidden="true">色卡</span></strong>
-          </div>
-          <div class="color-entrance-main-card-bottomline"><span>24 节气</span><span>384 色</span></div>
-          <span class="color-entrance-main-card-rivet"></span>
-        </div>
-      </div>
-    </div>
-    <div class="color-entrance-core">
-      <span class="color-entrance-eyebrow">COLLECTED COLOR CARDS · 384</span>
-      <h1 class="color-entrance-title" id="colorEntranceTitle" aria-label="中国传统色"><span>中国</span><span>传统色</span></h1>
-      <p class="color-entrance-subtitle">像翻开一册实物色卡，沿二十四节气认识中国传统色</p>
-      <span class="color-entrance-meta" id="colorEntranceMeta">24 节气 · 384 色 · HEX 色号长廊</span>
-    </div>
-    <div class="color-entrance-controls">
-      <span class="color-entrance-hint" id="colorEntranceHint">点击任意位置展开 · 约 5 秒后自动进入</span>
-      <button class="color-entrance-skip" id="colorEntranceSkip" type="button" onclick="dismissColorEntrance(true)">跳过展开</button>
-    </div>
-  </div>
-</div>
-<noscript><style>.color-entrance { display: none !important; }/* === [depth-layer] inlined from assets/depth-layer.css === */
+/* === [depth-layer] inlined from assets/depth-layer.css === */
 /* ==========================================================================
    depth-layer.css — 中国传统色 · 立体深度层（适配 D:\kidwords 最新版）
 
@@ -2763,23 +2671,23 @@ body.dark .pal-card-name {
 
 /* ---- 无障碍：系统开启减弱动效时，一切归零 ---- */
 @media (prefers-reduced-motion: reduce) {
-  .solar-group,
-  .solar-gallery-card,
-  .pal-card,
-  .home-bg,
-  .solar-label,
-  .solar-dots,
-  .solar-card-name,
-  .solar-card-top,
-  .solar-card-colors,
-  .palette-row,
-  .pal-card-name,
-  .pal-card-grid {
+  body:not([data-home-motion="on"]) .solar-group,
+  body:not([data-home-motion="on"]) .solar-gallery-card,
+  body:not([data-home-motion="on"]) .pal-card,
+  body:not([data-home-motion="on"]) .home-bg,
+  body:not([data-home-motion="on"]) .solar-label,
+  body:not([data-home-motion="on"]) .solar-dots,
+  body:not([data-home-motion="on"]) .solar-card-name,
+  body:not([data-home-motion="on"]) .solar-card-top,
+  body:not([data-home-motion="on"]) .solar-card-colors,
+  body:not([data-home-motion="on"]) .palette-row,
+  body:not([data-home-motion="on"]) .pal-card-name,
+  body:not([data-home-motion="on"]) .pal-card-grid {
     transition: none !important;
   }
-  .solar-group,
-  .solar-gallery-card,
-  .pal-card {
+  body:not([data-home-motion="on"]) .solar-group,
+  body:not([data-home-motion="on"]) .solar-gallery-card,
+  body:not([data-home-motion="on"]) .pal-card {
     transform: none !important;
   }
 }
@@ -2792,8 +2700,50 @@ body.dark .pal-card-name {
     box-shadow: none;
   }
 }
-
-</style></noscript>
+</style>
+</head>
+<body>
+<div class="color-entrance" id="colorEntrance" role="dialog" aria-modal="true" aria-labelledby="mainCardArtTitle" aria-describedby="colorEntranceHint" aria-hidden="true" tabindex="-1">
+  <div class="color-entrance-stage">
+    <div class="color-entrance-spectrum" id="colorEntranceSpectrum" aria-hidden="true"></div>
+    <div class="color-entrance-ribbon" id="colorEntranceRibbon" aria-hidden="true"></div>
+    <div class="color-entrance-shards" id="colorEntranceShards" aria-hidden="true"></div>
+    <div class="color-entrance-physical" aria-hidden="true">
+      <div class="color-entrance-paper-fan" id="colorEntrancePaperFan"></div>
+      <div class="color-entrance-pivot"><span class="color-entrance-pivot-pin"></span></div>
+      <div class="color-entrance-table-shadow"></div>
+      <div class="color-entrance-main-card">
+        <div class="color-entrance-main-card-paper">
+          <div class="color-entrance-main-card-topline"><span>全新款</span><span>CS · 384</span></div>
+          <div class="color-entrance-main-card-art">
+            <span class="main-card-art-cover">
+              <span class="main-card-art-cover-copy"><small>全新款</small><em>TRADITIONAL COLORS</em></span>
+              <i class="main-card-art-branch" aria-hidden="true"></i>
+            </span>
+            <span class="main-card-art-wave"><b>流云</b></span>
+            <span class="main-card-art-flower"><b>花卉</b></span>
+            <span class="main-card-art-vermilion"><b>朱砂</b></span>
+            <span class="main-card-art-dark"><b>锦色</b></span>
+            <strong class="main-card-art-title" id="mainCardArtTitle" aria-label="中国传统色卡"><span class="main-card-art-title-main" aria-hidden="true"><i>中</i><i>国</i><i>传</i><i>统</i><i>色</i></span><span class="main-card-art-title-mark" aria-hidden="true">色卡</span></strong>
+          </div>
+          <div class="color-entrance-main-card-bottomline"><span>24 节气</span><span>384 色</span></div>
+          <span class="color-entrance-main-card-rivet"></span>
+        </div>
+      </div>
+    </div>
+    <div class="color-entrance-core">
+      <span class="color-entrance-eyebrow">COLLECTED COLOR CARDS · 384</span>
+      <h1 class="color-entrance-title" id="colorEntranceTitle" aria-label="中国传统色"><span>中国</span><span>传统色</span></h1>
+      <p class="color-entrance-subtitle">像翻开一册实物色卡，沿二十四节气认识中国传统色</p>
+      <span class="color-entrance-meta" id="colorEntranceMeta">24 节气 · 384 色 · HEX 色号长廊</span>
+    </div>
+    <div class="color-entrance-controls">
+      <span class="color-entrance-hint" id="colorEntranceHint">点击任意位置展开 · 约 5 秒后自动进入</span>
+      <button class="color-entrance-skip" id="colorEntranceSkip" type="button" onclick="dismissColorEntrance(true)">跳过展开</button>
+    </div>
+  </div>
+</div>
+<noscript><style>.color-entrance { display: none !important; }</style></noscript>
 <div class="export-dialog" id="exportDialog" role="dialog" aria-modal="true" aria-labelledby="exportDialogTitle" aria-hidden="true">
   <div class="export-dialog-card">
     <div class="export-dialog-head">
@@ -3191,12 +3141,10 @@ function setPageBackground(value, size) {
   finishCrossfadeLayer(overlay);
 }
 
-function setHomeBackground(value, textHex, textHex2) {
-  var home = document.getElementById('home');
-  if (home) home.classList.toggle('is-solid-bg', /^#[0-9a-f]{6}$/i.test(String(value || '').trim()));
+function setHomeBackground(value, textHex) {
   setPageBackground(value);
   if (textHex && typeof window.updateHomeTextColors === 'function') {
-    window.updateHomeTextColors(textHex, textHex2);
+    window.updateHomeTextColors(textHex);
   }
 }
 
@@ -3998,7 +3946,7 @@ var currentSolarIdx = 0;
 var HOME_TERM_EFFECTS = {
   '立春': { label: '春芽萌发', shape: 'solar-effect-leaf', motion: 'solar-leaf-fall', type: 'bud', svg: 'bud', count: 14, speed: 10, intensity: 'light', initial: 10, density: 2, interval: 900, size: [16, 26], duration: [9800, 13200] },
   '雨水': { label: '细雨如丝', shape: 'solar-effect-rain', motion: 'solar-rain-fall', type: 'rain', count: 220, speed: 10.8, intensity: 'medium', initial: 14, density: 2, interval: 720, size: [20, 34], duration: [7600, 9800] },
-  '惊蛰': { label: '春雷乍动', shape: 'solar-effect-thunder', motion: 'solar-drift', type: 'petal', svg: 'petal', count: 32, speed: 9, intensity: 'medium', initial: 8, density: 1, interval: 1100, size: [20, 32], duration: [6800, 9200] },
+  '惊蛰': { label: '春雷乍动', shape: 'solar-effect-thunder', motion: 'solar-drift', type: 'petal', svg: 'petal', emoji: ['🌸'], render: 'emoji', count: 42, speed: 9, intensity: 'medium', initial: 8, density: 1, interval: 1100, size: [20, 32], duration: [6800, 9200] },
   '春分': { label: '花瓣均衡', shape: 'solar-effect-petal', motion: 'solar-petal-fall', type: 'petal', svg: 'petal', count: 28, speed: 9, intensity: 'light', initial: 12, density: 2, interval: 820, size: [22, 34], duration: [8800, 11800] },
   '清明': { label: '烟雨清明', shape: 'solar-effect-mist', motion: 'solar-drift', type: 'rain', count: 196, speed: 10.2, intensity: 'medium', initial: 8, density: 1, interval: 1300, size: [22, 36], duration: [10800, 14200] },
   '谷雨': { label: '谷雨润泽', shape: 'solar-effect-dew', motion: 'solar-rain-fall', type: 'rain', count: 210, speed: 10.4, intensity: 'heavy', initial: 11, density: 2, interval: 860, size: [12, 21], duration: [9000, 12200] },
@@ -4149,11 +4097,18 @@ function clearHomeReferenceLeaves() {
   }
 }
 
+function getHomeParticleShapeKey(config) {
+  if (!config) return '';
+  if (config.render === 'emoji' || config.emoji) return 'emoji:' + (config.emoji || []).join('');
+  return config.type === 'snow' ? (config.snowVariant || config.svg || config.type) : (config.svg || config.type);
+}
+
 function spawnHomeReferenceLeaves(colors, termName) {
   if (shouldReduceHomeMotion() || !homeMotionEnabled) return;
   var layer = document.getElementById('homeReferenceLeafLayer');
   if (!layer) return;
   var config = HOME_TERM_EFFECTS[termName] || HOME_TERM_EFFECTS['立春'];
+  var isEmojiParticle = config.render === 'emoji' || !!(config.emoji && config.emoji.length);
   var profile = HOME_FALLING_INTENSITY[config.intensity] || HOME_FALLING_INTENSITY.medium;
   var speed = config.speed ? config.speed * profile.speed : 10;
   var budget = getHomeReferenceBudget();
@@ -4176,7 +4131,7 @@ function spawnHomeReferenceLeaves(colors, termName) {
     }
     if (config.type === 'sun') return;
   }
-  var particleShapeKey = config.type === 'snow' ? (config.snowVariant || config.svg || config.type) : (config.svg || config.type);
+  var particleShapeKey = getHomeParticleShapeKey(config);
   var poolKey = config.type + '|' + amount + '|' + particleShapeKey;
   if (homeReferencePoolKey === poolKey && homeReferencePool.length >= amount) {
     homeReferenceLeafColors = colors.slice();
@@ -4201,7 +4156,11 @@ function spawnHomeReferenceLeaves(colors, termName) {
     }
     leaf.hidden = false;
     if (leaf.dataset.particleShape !== particleShapeKey) {
-      leaf.innerHTML = getHomeParticleMarkup(config, index);
+      if (isEmojiParticle) {
+        leaf.textContent = config.emoji[index % config.emoji.length];
+      } else {
+        leaf.innerHTML = getHomeParticleMarkup(config, index);
+      }
       leaf.dataset.particleShape = particleShapeKey;
     }
     var laneJitter = (Math.random() - 0.5) * (1.05 / Math.max(1, amount));
@@ -4214,7 +4173,7 @@ function spawnHomeReferenceLeaves(colors, termName) {
     var depthSample = Math.random();
     var depthIndex = depthSample < 0.22 ? 0 : depthSample < 0.68 ? 1 : 2;
     var depthProfile = HOME_REFERENCE_DEPTH_PROFILES[depthIndex];
-    var typeClass = config.type === 'rain' ? ' is-rain' : config.type === 'dew' ? ' is-dew' : config.type === 'snow' ? ' is-snow' : config.type === 'firefly' ? ' is-firefly' : config.type === 'heat' ? ' is-heat' : config.type === 'bud' ? ' is-bud' : config.type === 'leaf' ? ' is-leaf' : config.type === 'petal' ? ' is-petal' : config.type === 'wheat' ? ' is-wheat' : config.type === 'frost' ? ' is-frost' : '';
+    var typeClass = isEmojiParticle ? '' : config.type === 'rain' ? ' is-rain' : config.type === 'dew' ? ' is-dew' : config.type === 'snow' ? ' is-snow' : config.type === 'firefly' ? ' is-firefly' : config.type === 'heat' ? ' is-heat' : config.type === 'bud' ? ' is-bud' : config.type === 'leaf' ? ' is-leaf' : config.type === 'petal' ? ' is-petal' : config.type === 'wheat' ? ' is-wheat' : config.type === 'frost' ? ' is-frost' : '';
     var depthClass = depthIndex === 0 ? ' is-depth-foreground' : depthIndex === 1 ? ' is-depth-mid' : ' is-depth-background';
     leaf.className = 'home-reference-fall-item' + typeClass + depthClass;
     leaf.style.setProperty('--reference-depth-z', String(depthProfile.z));
@@ -4338,9 +4297,12 @@ function applyHomeSolarEffect(name) {
     if (!homeReferencePool[leafIndex].hidden) { hasVisibleReferenceLeaves = true; break; }
   }
   homeSolarActiveName = name;
-  setHomeBackground(blend ? blend.gradient : getHomeSolarBackground(colors, effect.shape), blend ? blend.first.hex : colors[4].hex, blend ? blend.second.hex : colors[4].hex);
+  setHomeBackground(blend ? blend.gradient : getHomeSolarBackground(colors, effect.shape), blend ? blend.first.hex : colors[4].hex);
   homeReferenceLeafColors = getHomeParticleColors(name, colors, effect.type);
-  if (homeSolarEffectActive && (!previousName || !previousEffect || previousEffect.type !== effect.type || !hasVisibleReferenceLeaves)) {
+  // 同为 petal 的节气（惊蛰用 emoji，春分/秋分用 SVG）也要换形，否则会复用旧子节点
+  var effectShapeKey = getHomeParticleShapeKey(effect);
+  var previousShapeKey = getHomeParticleShapeKey(previousEffect);
+  if (homeSolarEffectActive && (!previousName || !previousEffect || previousEffect.type !== effect.type || previousShapeKey !== effectShapeKey || !hasVisibleReferenceLeaves)) {
     startHomeReferenceLeaves(homeReferenceLeafColors, name);
   } else if (homeSolarEffectActive) {
     homeReferencePool.forEach(function(leaf, index) {
@@ -4613,8 +4575,12 @@ function showView(name) {
   document.body.style.backgroundRepeat = name === 'gallery' ? 'no-repeat' : '';
   document.body.classList.toggle('gallery-fixed-background', name === 'gallery');
   if (name !== 'immersive') {
-    if (name === 'gallery') setGalleryBackground(getGalleryBackgroundValue());
-    else {
+    // 首次进入时颜色还没选定（getGalleryBackgroundValue 只会回落 #e7ede9）；
+    // 留给 renderGalleryViewDirect / renderColorWallViewDirect 选定后切换一次，
+    // 这样交叉淡入的旧背景才是上一视图的真实背景。
+    if (name === 'gallery') {
+      if (gallerySelectedColor) setGalleryBackground(getGalleryBackgroundValue());
+    } else {
       document.body.style.background = defaultSolarBg;
       document.body.style.backgroundSize = 'cover';
     }
@@ -4623,7 +4589,7 @@ function showView(name) {
   syncDeepLinkRoute(true);
 }
 
-function goHome() { if (isAutoPlaying) stopAutoPlay(); renderSolarHome(); renderSolarTermInfo(); showView('home'); isTourMode = false; var hb = document.getElementById('homeBg'); if (hb) { hb.style.background = defaultSolarBg; hb.style.backgroundSize = 'cover'; } var homeRoot = document.getElementById('home'); if (homeRoot) homeRoot.classList.remove('is-solid-bg'); var ic = getCurrentSolarTerm(); var homeBlend = getHomeBlend(ic.current); updateHomeTextColors(homeBlend ? homeBlend.first.hex : null, homeBlend ? homeBlend.second.hex : null); }
+function goHome() { if (isAutoPlaying) stopAutoPlay(); renderSolarHome(); renderSolarTermInfo(); showView('home'); isTourMode = false; var hb = document.getElementById('homeBg'); if (hb) { hb.style.background = defaultSolarBg; hb.style.backgroundSize = 'cover'; } var ic = getCurrentSolarTerm(); var cc = SOLAR_16_COLORS[ic.current]; updateHomeTextColors(cc[0].hex); }
 var galleryDisplayMode = 'gallery';
 var galleryModeTransitionState = { token: 0, coverTimer: null, revealTimer: null, target: null };
 
@@ -7577,166 +7543,11 @@ window.addEventListener('scroll', function() {
   }
 });
 
-// 浅/深底各一档暖色梯度（由亮到暗），按实际合成底色的对比度取第一个够用的。
-var HOME_ACCENT_RAMP_LIGHT = ['#7d3f17', '#6b330f', '#5c2a0a'];
-var HOME_ACCENT_RAMP_DARK = ['#ffcf9e', '#ffe0bd', '#fff0d8'];
-
-function homeCompositeLuminance(hex, veilAlpha, veilIsWhite) {
-  var rgb = [1, 3, 5].map(function(i) {
-    var v = parseInt(hex.slice(i, i + 2), 16);
-    return v * (1 - veilAlpha) + (veilIsWhite ? 255 : 0) * veilAlpha;
-  });
-  var ch = rgb.map(function(v) {
-    var s = v / 255;
-    return s <= 0.04045 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
-  });
-  return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
-}
-
-function pickHomeAccent(stops, isDark, isSolid) {
-  var veilAlpha = isSolid ? 0 : (isDark ? 0.46 : 0.66);
-  // 取对文字最不利的一端：浅底看更暗的一端，深底看更亮的一端
-  var worst = stops[0], worstL = homeCompositeLuminance(stops[0], veilAlpha, !isDark);
-  for (var i = 1; i < stops.length; i++) {
-    var l = homeCompositeLuminance(stops[i], veilAlpha, !isDark);
-    if (isDark ? l > worstL : l < worstL) { worst = stops[i]; worstL = l; }
-  }
-  var bgL = homeCompositeLuminance(worst, veilAlpha, !isDark);
-  var ramp = isDark ? HOME_ACCENT_RAMP_DARK : HOME_ACCENT_RAMP_LIGHT;
-  for (var k = 0; k < ramp.length; k++) {
-    var inkL = getRelativeLuminance(ramp[k]);
-    var ratio = (Math.max(inkL, bgL) + 0.05) / (Math.min(inkL, bgL) + 0.05);
-    if (ratio >= 5.0) return ramp[k];
-  }
-  return ramp[ramp.length - 1];
-}
-
-// 「色」字的色标池由 initTitleColorFlow() 建好放这里，供 applyHomeTitleGradient() 按深浅重算
-var HOME_TITLE_BASE_STOPS = null;
-var HOME_TITLE_MIN_RATIO = 4.6;
-
-function hexToHslTriplet(hex) {
-  var r = parseInt(hex.slice(1, 3), 16) / 255;
-  var g = parseInt(hex.slice(3, 5), 16) / 255;
-  var b = parseInt(hex.slice(5, 7), 16) / 255;
-  var max = Math.max(r, g, b), min = Math.min(r, g, b);
-  var h = 0, s = 0, l = (max + min) / 2, d = max - min;
-  if (d) {
-    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-    if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) / 6;
-    else if (max === g) h = ((b - r) / d + 2) / 6;
-    else h = ((r - g) / d + 4) / 6;
-  }
-  return [h, s, l];
-}
-
-function hslTripletToHex(h, s, l) {
-  var c;
-  if (!s) {
-    c = [l, l, l];
-  } else {
-    var q = l < 0.5 ? l * (1 + s) : l + s - l * s;
-    var p = 2 * l - q;
-    var hue = function(t) {
-      if (t < 0) t += 1;
-      if (t > 1) t -= 1;
-      if (t < 1 / 6) return p + (q - p) * 6 * t;
-      if (t < 1 / 2) return q;
-      if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
-      return p;
-    };
-    c = [hue(h + 1 / 3), hue(h), hue(h - 1 / 3)];
-  }
-  return '#' + c.map(function(v) {
-    var s2 = Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16);
-    return s2.length < 2 ? '0' + s2 : s2;
-  }).join('');
-}
-
-// 只动亮度、留住色相：往白推（暗场）或往黑推（亮场），直到对最不利底色达标
-function liftTitleStop(hex, bgLum, isDark) {
-  var hsl = hexToHslTriplet(hex);
-  var h = hsl[0], s = hsl[1], l = hsl[2], stop = hex;
-  for (var guard = 0; guard < 160; guard++) {
-    stop = hslTripletToHex(h, s, l);
-    var lum = getRelativeLuminance(stop);
-    var ratio = (Math.max(lum, bgLum) + 0.05) / (Math.min(lum, bgLum) + 0.05);
-    if (ratio >= HOME_TITLE_MIN_RATIO) return stop;
-    l += isDark ? 0.012 : -0.012;
-    // 朝亮/朝暗推的过程中色度会被稀释，补一点回去，别让整条彩虹褪成灰
-    if (isDark ? l > 0.72 : l < 0.22) s = Math.min(1, s * 1.03);
-    if (l >= 0.995 || l <= 0.005) {
-      return hslTripletToHex(h, s, Math.max(0.005, Math.min(0.995, l)));
-    }
-  }
-  return stop;
-}
-
-// 「色」字真正吃的是 initTitleColorFlow() 内联写进去的那条 64 色标渐变，
-// 内联样式优先级高于 CSS，所以深浅两档必须落在这里，光改 CSS 变量是无效的。
-function applyHomeTitleGradient(stops, isDark, isSolid) {
-  var title = document.querySelector('.cover h1 strong');
-  if (!title) return;
-  if (!HOME_TITLE_BASE_STOPS || HOME_TITLE_BASE_STOPS.length < 2) {
-    HOME_TITLE_BASE_STOPS = buildHomeTitleBaseStops();
-  }
-  if (!HOME_TITLE_BASE_STOPS || HOME_TITLE_BASE_STOPS.length < 2) return;
-
-  // 标题横跨整个版心，渐变两端都会从字下经过：
-  // 暗场怕更亮的一端（浅字压浅底），亮场怕更暗的一端。
-  var veilAlpha = isSolid ? 0 : (isDark ? 0.46 : 0.66);
-  var worst = homeCompositeLuminance(stops[0], veilAlpha, !isDark);
-  for (var i = 1; i < stops.length; i++) {
-    var l = homeCompositeLuminance(stops[i], veilAlpha, !isDark);
-    if (isDark ? l > worst : l < worst) worst = l;
-  }
-
-  var last = HOME_TITLE_BASE_STOPS.length - 1;
-  var parts = [];
-  for (var k = 0; k <= last; k++) {
-    parts.push(liftTitleStop(HOME_TITLE_BASE_STOPS[k], worst, isDark) + ' ' + ((k / last) * 100).toFixed(2) + '%');
-  }
-  title.style.backgroundImage = 'linear-gradient(115deg,' + parts.join(',') + ')';
-  // 1200%：一个字上能铺开十几个色标，看得出是渐变；5200% 时只看得到千分之二，
-  // 等于把「色」涂成一块纯色，彩虹就白排了。
-  title.style.backgroundSize = '1200% 100%';
-}
-
-function updateHomeTextColors(bgHex, bgHex2) {
-  // 背景是一条渐变，只取其中一个色标判断墨色必然在另一侧塌陷：
-  // 霜降的 #DFD7C2(L .68) → #B15A43(L .17)，按浅色标选深字，右半边就只有 1.4。
-  // 这里改为看整条渐变的平均明度，并由 .is-dark 统一切换 CSS 变量。
-  // 单色背景没有柔光罩，改按纯色本身与墨色的对比度选深浅，柔光罩相关计算按 veilAlpha=0 处理。
-  var home = document.getElementById('home');
-  var isSolid = !!(home && home.classList.contains('is-solid-bg'));
-  var stops = [bgHex, bgHex2].filter(function(h) {
-    return typeof h === 'string' && /^#[0-9a-f]{6}$/i.test(h);
-  });
-  if (!stops.length) stops = ['#dfd7c2'];
-  var isDark;
-  if (isSolid) {
-    isDark = getRelativeLuminance(stops[0]) < 0.19;
-  } else {
-    var sum = 0;
-    for (var i = 0; i < stops.length; i++) sum += getRelativeLuminance(stops[i]);
-    isDark = (sum / stops.length) < 0.35;
-  }
-
-  if (home) {
-    if (isDark) home.classList.add('is-dark');
-    else home.classList.remove('is-dark');
-    home.style.setProperty('--home-intro-bg', isDark ? 'rgba(0,0,0,0.36)' : 'rgba(255,255,255,0.74)');
-    // 霜降这类渐变两端明度差很大（蜜合 .68 / 棠梨 .17），固定 #7d3f17 压在最暗一端只剩 3.8，
-    // 所以强调色按实际合成底色在梯度里挑一档。
-    home.style.setProperty('--home-accent', pickHomeAccent(stops, isDark, isSolid));
-    // 「色」是渐变裁字，text-fill-color 是透明的，下面 title.style.color 对它无效，
-    // 真正生效的是 initTitleColorFlow() 内联写入的 64 色标渐变，深浅两档必须在那边重算。
-    applyHomeTitleGradient(stops, isDark, isSolid);
-  }
-
-  var tc = isDark ? '#f7f6f3' : '#141414';
-  var mc = isDark ? 'rgba(247,246,243,0.84)' : 'rgba(20,20,20,0.80)';
-  var accentC = isDark ? 'rgba(247,246,243,0.56)' : 'rgba(20,20,20,0.46)';
+function updateHomeTextColors(bgHex) {
+  var tc = getReadableTextColor(bgHex);
+  var isDark = getRelativeLuminance(bgHex) < 0.45;
+  var mc = isDark ? 'rgba(255,255,255,0.85)' : 'rgba(0,0,0,0.78)';
+  var accentC = isDark ? 'rgba(255,255,255,0.5)' : 'rgba(0,0,0,0.35)';
   var title = document.getElementById('homeTitle');
   var sub = document.getElementById('homeSub');
   var d1 = document.getElementById('homeDesc1');
@@ -7746,12 +7557,12 @@ function updateHomeTextColors(bgHex, bgHex2) {
   if (sub) sub.style.color = mc;
   if (d1) d1.style.color = mc;
   if (d2) d2.style.color = mc;
-  if (intro) intro.style.background = isDark ? 'rgba(0,0,0,0.36)' : 'rgba(255,255,255,0.74)';
+  if (intro) intro.style.background = isDark ? 'rgba(0,0,0,0.25)' : 'rgba(255,255,255,0.55)';
   var hero = document.getElementById('solarTermHero');
   if (hero) {
-    // 子元素颜色交给 CSS 变量：renderSolarTermInfo() 会重写 innerHTML，
-    // 挂在内联 style 上的颜色会被一并清掉。
-    hero.style.color = mc;
+    hero.style.color = isDark ? 'rgba(255,255,255,0.7)' : '#555';
+    var cur = hero.querySelector('.st-current');
+    if (cur) cur.style.color = isDark ? '#e8a87c' : '#b06a3b';
   }
   var footer = document.getElementById('homeFooter');
   if (footer) footer.style.color = accentC;
@@ -7838,7 +7649,9 @@ document.addEventListener('keydown', function(e) {
   if (e.key === 'Escape') backFromImmersive();
   if (e.key === ' ') { e.preventDefault(); toggleMode(); }
 });
-function buildHomeTitleBaseStops() {
+function initTitleColorFlow() {
+  var title = document.querySelector('.cover h1 strong');
+  if (!title) return;
   var stops = [];
   var seen = {};
   function addColor(hex) {
@@ -7870,23 +7683,12 @@ function buildHomeTitleBaseStops() {
       return curatedStops[Math.floor(index * stride)];
     });
   }
-  if (curatedStops.length < 2) return [];
-  // 按色相排一遍：一个字上能同时铺开三四个色标，原来按数据集顺序排，
-  // 相邻两档常常是毫不相干的两种颜色，看着像花斑；排序后是一道顺过来的光谱。
-  curatedStops.sort(function(a, b) {
-    return hexToHslTriplet(a)[0] - hexToHslTriplet(b)[0];
-  });
+  if (curatedStops.length < 2) return;
   curatedStops.push(curatedStops[0]);
-  return curatedStops;
-}
-
-function initTitleColorFlow() {
-  HOME_TITLE_BASE_STOPS = buildHomeTitleBaseStops();
-  if (!HOME_TITLE_BASE_STOPS.length) return;
-  // 先按当前节气铺一版；之后每次换节气由 updateHomeTextColors() 连同墨色一起重算
-  if (typeof getHomeBlend !== 'function' || typeof getCurrentSolarTerm !== 'function') return;
-  var blend = getHomeBlend(getCurrentSolarTerm().current);
-  if (blend) updateHomeTextColors(blend.first.hex, (blend.second && blend.second.hex) || blend.first.hex);
+  title.style.backgroundImage = 'linear-gradient(115deg,' + curatedStops.map(function(hex, index) {
+    return hex + ' ' + ((index / (curatedStops.length - 1)) * 100).toFixed(2) + '%';
+  }).join(',') + ')';
+  title.style.backgroundSize = '5200% 100%';
 }
 
 var colorEntranceState = {active:false, dismissed:false, timer:null, timers:[], previousFocus:null};
@@ -8097,14 +7899,12 @@ initTitleColorFlow();
 renderSolarHome();
 renderSolarTermInfo();
 var _initSolar = getCurrentSolarTerm();
-var _initBlend = getHomeBlend(_initSolar.current);
+var _initColors = SOLAR_16_COLORS[_initSolar.current];
 document.body.style.background = defaultSolarBg;
 document.body.style.backgroundSize = 'cover';
 var hb0 = document.getElementById('homeBg');
 if (hb0) { hb0.style.background = defaultSolarBg; hb0.style.backgroundSize = 'cover'; }
-var home0 = document.getElementById('home');
-if (home0) home0.classList.remove('is-solid-bg');
-updateHomeTextColors(_initBlend ? _initBlend.first.hex : null, _initBlend ? _initBlend.second.hex : null);
+updateHomeTextColors(_initColors[0].hex);
 updateHomeMotionUi();
 startHomeSolarEffect();
 initColorEntrance();
@@ -8124,8 +7924,13 @@ initDeepLinkRoute();
 (function () {
   'use strict';
 
-  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   if (window.matchMedia && window.matchMedia('(hover: none)').matches) return;
+
+  function depthReducedMotion() {
+    return typeof shouldReduceHomeMotion === 'function'
+      ? !!shouldReduceHomeMotion()
+      : !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
 
   var TILT = 11;      // 最大倾斜角（度）
   var LIFT = 46;      // Z 轴抬升（px）
@@ -8190,10 +7995,19 @@ initDeepLinkRoute();
     if (el) el.style.transform = '';
   }
 
+  function clearMotionState() {
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    clearCard(active);
+    resetLayers();
+    active = null;
+    pending = null;
+  }
+
   function applyTilt() {
     raf = 0;
     var p = pending;
     if (!p) return;
+    if (depthReducedMotion()) { clearMotionState(); return; }
     var el = p.el;
     if (!el || !el.isConnected) return;
     var r = el.getBoundingClientRect();
@@ -8222,6 +8036,7 @@ initDeepLinkRoute();
   }
 
   document.addEventListener('pointermove', function (e) {
+    if (depthReducedMotion()) { if (active || pending || raf) clearMotionState(); return; }
     var t = e.target;
     var el = t && t.closest ? t.closest(SEL) : null;
 
@@ -8255,6 +8070,7 @@ initDeepLinkRoute();
   var bg = document.getElementById('homeBg') || document.querySelector('.home-bg');
   if (bg) {
     document.addEventListener('pointermove', function (e) {
+      if (depthReducedMotion()) { if (bg.style.transform) bg.style.transform = ''; return; }
       var dx = e.clientX / window.innerWidth - 0.5;
       var dy = e.clientY / window.innerHeight - 0.5;
       bg.style.transform =

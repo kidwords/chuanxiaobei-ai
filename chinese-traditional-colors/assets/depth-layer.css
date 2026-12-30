@@ -95,23 +95,23 @@ body.dark .pal-card-name {
 
 /* ---- 无障碍：系统开启减弱动效时，一切归零 ---- */
 @media (prefers-reduced-motion: reduce) {
-  .solar-group,
-  .solar-gallery-card,
-  .pal-card,
-  .home-bg,
-  .solar-label,
-  .solar-dots,
-  .solar-card-name,
-  .solar-card-top,
-  .solar-card-colors,
-  .palette-row,
-  .pal-card-name,
-  .pal-card-grid {
+  body:not([data-home-motion="on"]) .solar-group,
+  body:not([data-home-motion="on"]) .solar-gallery-card,
+  body:not([data-home-motion="on"]) .pal-card,
+  body:not([data-home-motion="on"]) .home-bg,
+  body:not([data-home-motion="on"]) .solar-label,
+  body:not([data-home-motion="on"]) .solar-dots,
+  body:not([data-home-motion="on"]) .solar-card-name,
+  body:not([data-home-motion="on"]) .solar-card-top,
+  body:not([data-home-motion="on"]) .solar-card-colors,
+  body:not([data-home-motion="on"]) .palette-row,
+  body:not([data-home-motion="on"]) .pal-card-name,
+  body:not([data-home-motion="on"]) .pal-card-grid {
     transition: none !important;
   }
-  .solar-group,
-  .solar-gallery-card,
-  .pal-card {
+  body:not([data-home-motion="on"]) .solar-group,
+  body:not([data-home-motion="on"]) .solar-gallery-card,
+  body:not([data-home-motion="on"]) .pal-card {
     transform: none !important;
   }
 }
