@@ -41,13 +41,13 @@
 </script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232f2925'/%3E%3Ccircle cx='16' cy='16' r='8' fill='%2384a729'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/lxgwwenkai-regular.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/lxgwwenkai-bold.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-sc@5.2.5/chinese-simplified-400.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-sc@5.2.5/chinese-simplified-700.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/zcool-kuaile@5.2.5/index.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/zcool-xiaowei@5.2.5/index.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/zcool-qingke-huangyou@5.2.5/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/lxgwwenkai-regular.css" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/lxgwwenkai-bold.css" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-sc@5.2.5/chinese-simplified-400.css" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-sc@5.2.5/chinese-simplified-700.css" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/zcool-kuaile@5.2.5/index.css" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/zcool-xiaowei@5.2.5/index.css" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/zcool-qingke-huangyou@5.2.5/index.css" media="print" onload="this.media='all'">
 <style>
 
 @font-face { font-family: 'LXGW WenKai'; src: local('LXGW WenKai'), local('霞鹜文楷'); font-display: swap; }
@@ -124,9 +124,16 @@ body[data-active-view="immersive"] .project-home-link { display: none; }
 @keyframes gallery-sidebar-enter { from { opacity:.72; transform:translateX(-12px) scale(.98); } to { opacity:1; transform:translateX(0) scale(1); } }
 @keyframes gallery-content-enter { from { opacity:.6; transform:translateX(14px) scale(.98); } to { opacity:1; transform:translateX(0) scale(1); } }
 @media (prefers-reduced-motion: reduce) {
-  .gallery-browser-layout, .gallery-color-wall-mode, .gallery-filter-sidebar, .gallery-browser-content { transition: none; }
-  #gallery.color-view-entering .gallery-browser-layout, #gallery.color-view-entering .gallery-filter-sidebar, #gallery.color-view-entering .gallery-browser-content,
-  #gallery.color-view-entering .gallery-color-wall-mode, #gallery.color-view-entering .color-wall-browser, #gallery.color-view-entering .color-wall-inspector { animation: none; }
+  body:not([data-home-motion="on"]) .gallery-browser-layout,
+  body:not([data-home-motion="on"]) .gallery-color-wall-mode,
+  body:not([data-home-motion="on"]) .gallery-filter-sidebar,
+  body:not([data-home-motion="on"]) .gallery-browser-content { transition: none; }
+  body:not([data-home-motion="on"]) #gallery.color-view-entering .gallery-browser-layout,
+  body:not([data-home-motion="on"]) #gallery.color-view-entering .gallery-filter-sidebar,
+  body:not([data-home-motion="on"]) #gallery.color-view-entering .gallery-browser-content,
+  body:not([data-home-motion="on"]) #gallery.color-view-entering .gallery-color-wall-mode,
+  body:not([data-home-motion="on"]) #gallery.color-view-entering .color-wall-browser,
+  body:not([data-home-motion="on"]) #gallery.color-view-entering .color-wall-inspector { animation: none; }
 }
 
 /* ============================== */
@@ -438,6 +445,8 @@ body[data-home-motion="off"] .cover h1 strong { animation: none !important; }
     background: linear-gradient(180deg, var(--home-veil) 0%, var(--home-veil) 68%, var(--home-veil-fade) 100%);
   }
 }
+/* 单色背景只是纯色，没有渐变需要柔光罩压亮/压暗，隐藏柔光罩还原纯色；混色渐变保留 */
+#home.is-solid-bg::before { display: none; }
 /* Cover */
 .cover { text-align: center; padding: 2rem 0 2.5rem; }
 .cover h1 {
@@ -1291,9 +1300,11 @@ body.home-focus #home .home-focus-exit { display: inline-flex; align-items: cent
   transition: font-family 0.4s ease;
 }
 @media (prefers-reduced-motion: reduce) {
-  .imm-auto-label, .imm-auto-name, .imm-auto-font { transition: none; }
-  .imm-auto-label { --imm-auto-shift-x: 0px !important; --imm-auto-shift-y: 0px !important; --imm-auto-rotate: 0deg !important; }
-  .imm-bg-transition { transition: opacity .01ms !important; clip-path: inset(0) !important; transform: none !important; }
+  body:not([data-home-motion="on"]) .imm-auto-label,
+  body:not([data-home-motion="on"]) .imm-auto-name,
+  body:not([data-home-motion="on"]) .imm-auto-font { transition: none; }
+  body:not([data-home-motion="on"]) .imm-auto-label { --imm-auto-shift-x: 0px !important; --imm-auto-shift-y: 0px !important; --imm-auto-rotate: 0deg !important; }
+  body:not([data-home-motion="on"]) .imm-bg-transition { transition: opacity .01ms !important; clip-path: inset(0) !important; transform: none !important; }
 }
 .auto-playing .imm-nav { opacity: 1; pointer-events: none; transition: none; }
 .auto-playing .imm-nav-bg,
@@ -1311,131 +1322,8 @@ body.home-focus #home .home-focus-exit { display: inline-flex; align-items: cent
 .auto-playing .imm-left { opacity: 0; pointer-events: none; transition: opacity 0.5s; }
 .auto-playing .imm-right { opacity: 0; pointer-events: none; transition: opacity 0.5s; }
 .auto-playing .imm-center { opacity: 0; pointer-events: none; transition: opacity 0.5s; }
-.imm-season { display: none; }
 .imm-panel h2 { transition: font-family 0.4s ease, color 0.35s ease; }
 
-/* PPT / present mode: 海报式边角排版，避免正中堆字 */
-#immersive.ppt .imm-left,
-#immersive.present .imm-left,
-#immersive.ppt #immPalette,
-#immersive.present #immPalette,
-#immersive.ppt .imm-tab,
-#immersive.present .imm-tab,
-#immersive.ppt #autoPlayBtn,
-#immersive.present #autoPlayBtn,
-#immersive.ppt .imm-nav-right > span,
-#immersive.present .imm-nav-right > span,
-#immersive.ppt .imm-nav-project-link,
-#immersive.present .imm-nav-project-link,
-#immersive.ppt .imm-prompt-box,
-#immersive.present .imm-prompt-box,
-#immersive.ppt .imm-font,
-#immersive.present .imm-font,
-#immersive.ppt .imm-font-preview,
-#immersive.present .imm-font-preview,
-#immersive.ppt #immColorName,
-#immersive.present #immColorName,
-#immersive.ppt .imm-center,
-#immersive.present .imm-center,
-#immersive.ppt .imm-right,
-#immersive.present .imm-right,
-#immersive.ppt .imm-nav-left,
-#immersive.present .imm-nav-left {
-  display: none !important;
-}
-#immersive.ppt .imm-layout,
-#immersive.present .imm-layout {
-  display: block;
-  position: relative;
-  min-height: 100vh;
-}
-#immersive.ppt .imm-nav-bg,
-#immersive.present .imm-nav-bg {
-  background: transparent;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-  border-bottom: none;
-}
-#immersive.ppt .imm-nav,
-#immersive.present .imm-nav { pointer-events: none; }
-#immersive.ppt .imm-nav-right,
-#immersive.present .imm-nav-right { pointer-events: auto; }
-.ppt-stage {
-  display: none;
-  position: fixed;
-  inset: 0;
-  z-index: 8;
-  pointer-events: none;
-  color: inherit;
-}
-#immersive.ppt .ppt-stage,
-#immersive.present .ppt-stage,
-#immersive.ppt .ppt-stage[hidden],
-#immersive.present .ppt-stage[hidden] { display: block !important; }
-.ppt-wash {
-  position: absolute; inset: 0;
-  z-index: 0;
-}
-.ppt-flow {
-  position: absolute;
-  left: -8%; top: 18%;
-  width: 116%; height: 58%;
-  z-index: 1;
-  border-radius: 48% 42% 50% 44%;
-  transform: rotate(-12deg);
-  filter: blur(64px);
-  opacity: 0.55;
-}
-.ppt-kicker, .ppt-count, .ppt-title, .ppt-quote, .ppt-hint { position: absolute; }
-.ppt-kicker {
-  left: 5.2vw; top: 5.6rem;
-  font-size: .72rem; letter-spacing: .42em; font-weight: 500; opacity: .78;
-  z-index: 2;
-}
-.ppt-count {
-  right: 5.2vw; top: 5.6rem;
-  font-size: .78rem; letter-spacing: .28em; font-variant-numeric: tabular-nums; opacity: .7;
-  z-index: 2;
-}
-.ppt-title {
-  left: 6vw; top: 18vh;
-  z-index: 3;
-  margin: 0;
-  writing-mode: vertical-rl;
-  font-size: clamp(3.6rem, 11vh, 7.2rem);
-  font-weight: 600;
-  letter-spacing: .32em;
-  line-height: 1;
-  font-family: "Source Han Serif SC","Noto Serif SC","STSong","SimSun",serif;
-  text-shadow: 0 2px 18px rgba(0,0,0,.12);
-  background: none;
-  border: 0;
-  box-shadow: none;
-}
-.ppt-quote {
-  right: 6vw; bottom: 9vh; left: auto;
-  max-width: 14em; margin: 0; z-index: 2;
-  text-align: right; font-size: clamp(.92rem, 1.7vw, 1.15rem);
-  letter-spacing: .18em; line-height: 1.7; opacity: .88;
-}
-.ppt-hint {
-  left: 5.2vw; bottom: 4.6vh; z-index: 2;
-  font-size: .68rem; letter-spacing: .16em; opacity: .55;
-}
-.ppt-edge {
-  position: absolute; top: 50%; transform: translateY(-50%);
-  width: 52px; height: 52px; border: 0; border-radius: 999px;
-  background: rgba(255,255,255,.16); color: inherit; font-size: 1.6rem; line-height: 1;
-  cursor: pointer; pointer-events: auto; z-index: 4;
-  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
-}
-.ppt-edge-prev { left: 1.4vw; }
-.ppt-edge-next { right: 1.4vw; }
-.ppt-edge:hover { background: rgba(255,255,255,.28); }
-@media (max-width: 760px) {
-  .ppt-title { font-size: clamp(2.8rem, 14vw, 4.6rem); left: 5vw; }
-  .ppt-quote { max-width: 11em; }
-}
 .home-navigation-actions { flex-wrap: nowrap; }
 .home-actions-bar { grid-template-columns: auto auto minmax(0, 1fr); }
 
@@ -1979,10 +1867,11 @@ body.home-focus #home .home-focus-exit { display: inline-flex; align-items: cent
 .corridor-entry:hover small { color: inherit; opacity: .72; }
 @media (max-width: 600px) { .color-entrance-stage { padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); } .color-entrance-spectrum { width: 150vmax; } .color-entrance-ribbon { width: 86vw; height: clamp(64px, 20vw, 108px); } .color-entrance-title { font-size: clamp(3.25rem, 18vw, 6.5rem); } .color-entrance-subtitle { max-width: 86vw; margin-top: 16px; font-size: .72rem; } .color-entrance-hint { font-size: .62rem; } }
 @media (prefers-reduced-motion: reduce) {
-  .color-entrance, .color-entrance * { transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
-  .color-entrance-ribbon { transform: rotate(36deg) scale(.18); opacity: 0; }
-  .color-entrance-spectrum { transform: scale(1) rotate(0deg); opacity: .94; }
-  .color-entrance-core { opacity: .98; transform: scale(1); }
+  body:not([data-home-motion="on"]) .color-entrance,
+  body:not([data-home-motion="on"]) .color-entrance * { transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+  body:not([data-home-motion="on"]) .color-entrance-ribbon { transform: rotate(36deg) scale(.18); opacity: 0; }
+  body:not([data-home-motion="on"]) .color-entrance-spectrum { transform: scale(1) rotate(0deg); opacity: .94; }
+  body:not([data-home-motion="on"]) .color-entrance-core { opacity: .98; transform: scale(1); }
 }
 
 /* ============================== */
@@ -2103,7 +1992,7 @@ body.home-focus #home .home-focus-exit { display: inline-flex; align-items: cent
 @media (max-width: 1240px) { .color-wall-tools { grid-template-columns:1fr auto; gap:10px; } .color-wall-search-area, .color-wall-category { grid-column:1/-1; } .color-wall-count { text-align:left; } .color-wall-tool-actions { grid-column:1/-1; width:100%; } .color-wall-tool-actions .color-wall-reset { flex:1 1 0; } }
 @media (max-width: 640px) { .color-wall-category-group { grid-template-columns:repeat(2,minmax(0,1fr)); } .color-wall-grid { grid-template-columns:repeat(8,minmax(0,1fr)); gap:5px; } .color-wall-cell { border-radius:7px; } }
 @media (max-width: 420px) { .color-wall-grid { grid-template-columns:repeat(4,minmax(0,1fr)); } .color-wall-browser, .color-wall-inspector { padding:14px; } }
-@media (prefers-reduced-motion: reduce) { .color-wall-bg { transition:none; } .color-wall-cell-meta { transform:translate(-50%,0); } .color-wall-drag-ghost, .color-wall-cell.is-reordered { animation:none; } }
+@media (prefers-reduced-motion: reduce) { body:not([data-home-motion="on"]) .color-wall-bg { transition:none; } body:not([data-home-motion="on"]) .color-wall-cell-meta { transform:translate(-50%,0); } body:not([data-home-motion="on"]) .color-wall-drag-ghost, body:not([data-home-motion="on"]) .color-wall-cell.is-reordered { animation:none; } }
 
 /* ============================== */
 /* ENTRANCE V3: PHYSICAL COLOR CARDS */
@@ -2729,8 +2618,8 @@ body.home-focus #home .home-focus-exit { display: inline-flex; align-items: cent
   #colorEntrance .color-entrance-skip { padding:0 11px; font-size:.6rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  #colorEntrance .color-entrance-paper-card { opacity:1; transform:translate(-50%,-100%) rotate(var(--paper-angle)) scale(1); }
-  #colorEntrance .color-entrance-main-card { opacity:1; transform:translate(-50%,-100%) rotate(-1.2deg) scale(1); }
+  body:not([data-home-motion="on"]) #colorEntrance .color-entrance-paper-card { opacity:1; transform:translate(-50%,-100%) rotate(var(--paper-angle)) scale(1); }
+  body:not([data-home-motion="on"]) #colorEntrance .color-entrance-main-card { opacity:1; transform:translate(-50%,-100%) rotate(-1.2deg) scale(1); }
 }
 
 </style>
@@ -2938,12 +2827,11 @@ body.dark .pal-card-name {
         <div class="home-action-group home-navigation-actions" aria-label="页面浏览">
           <button class="entry-btn" onclick="startTour(0)">逐步览色</button>
           <button class="entry-btn" onclick="showGallery()">全部浏览</button>
-          <button class="entry-btn" type="button" onclick="startPptMode()">PPT 模式</button>
           <button class="entry-btn corridor-entry" onclick="showColorWall()"><span>色号长廊</span></button>
       </div>
       <div class="home-action-divider" aria-hidden="true"></div>
       <div class="home-action-group home-tool-actions" aria-label="首页操作">
-        <button class="entry-btn" id="homeFocusToggle" type="button" onclick="toggleHomeFocus()" aria-pressed="false">全屏动效</button>
+        <button class="entry-btn" id="homeFocusToggle" type="button" onclick="toggleHomeFocus()" aria-pressed="false">全屏</button>
         <button class="entry-btn motion-toggle" id="homeMotionToggle" type="button" onclick="toggleHomeMotion()" aria-pressed="true" aria-label="关闭首页动效"><span class="motion-toggle-title">关闭动效</span><small class="motion-hint">卡顿请关闭特效</small></button>
         <button class="entry-btn" onclick="saveHomeBg()">保存背景</button>
         <a class="project-home-link home-action-return" href="../index.html" aria-label="返回项目总览">
@@ -2964,7 +2852,7 @@ body.dark .pal-card-name {
     <div id="solarHomeContainer"></div>
     <div class="home-footer" id="homeFooter">基于《中国传统色：故宫里的色彩美学》郭浩 / 李健明 著</div>
   </div>
-  <button class="home-focus-exit" id="homeFocusExit" type="button" onclick="toggleHomeFocus(false)" aria-label="退出全屏动效">退出全屏</button>
+  <button class="home-focus-exit" id="homeFocusExit" type="button" onclick="toggleHomeFocus(false)" aria-label="退出全屏">退出全屏</button>
 </div>
 <div id="gallery" class="view">
   <a class="view-skip-link" href="#galleryTitle">跳到主要内容</a>
@@ -3167,17 +3055,6 @@ body.dark .pal-card-name {
     </div>
   </nav>
   <div class="imm-layout">
-    <div class="ppt-stage" id="pptStage" hidden>
-      <div class="ppt-wash" id="pptWashBg" aria-hidden="true"></div>
-      <div class="ppt-flow" id="pptFlow" aria-hidden="true"></div>
-      <div class="ppt-kicker" id="pptKicker">中国传统色</div>
-      <div class="ppt-count" id="pptCount">1 / 24</div>
-      <h2 class="ppt-title" id="pptVertical">立春</h2>
-      <p class="ppt-quote" id="pptQuote"></p>
-      <button class="ppt-edge ppt-edge-prev" type="button" onclick="prevScene()" aria-label="上一页">‹</button>
-      <button class="ppt-edge ppt-edge-next" type="button" onclick="nextScene()" aria-label="下一页">›</button>
-      <div class="ppt-hint">← → 或空格翻页 · Esc 退出</div>
-    </div>
     <!-- 自动轮播时的配色名标签 -->
     <div class="imm-auto-label" id="immAutoLabel" style="display:none;">
       <div class="imm-auto-name" id="immAutoName"></div>
@@ -3220,7 +3097,6 @@ body.dark .pal-card-name {
     <div class="imm-center" id="immCenter"></div>
     <div class="imm-right" id="immRight">
       <div class="imm-panel" id="immPanel">
-        <div class="imm-season" id="immSeason"></div>
         <div style="display:flex;align-items:center;gap:12px;">
           <h1 id="immName">场景名</h1>
           <span id="immColorName" style="font-size:0.85rem;font-weight:500;opacity:0.8;"></span>
@@ -3316,6 +3192,8 @@ function setPageBackground(value, size) {
 }
 
 function setHomeBackground(value, textHex, textHex2) {
+  var home = document.getElementById('home');
+  if (home) home.classList.toggle('is-solid-bg', /^#[0-9a-f]{6}$/i.test(String(value || '').trim()));
   setPageBackground(value);
   if (textHex && typeof window.updateHomeTextColors === 'function') {
     window.updateHomeTextColors(textHex, textHex2);
@@ -4113,7 +3991,6 @@ var currentView = 'home';
 var currentScene = -1;
 var currentMode = 'light';
 var isTourMode = false;
-var isPptMode = false;
 var immersiveMode = 'scene';
 var currentSolarIdx = 0;
 
@@ -4569,7 +4446,7 @@ function setHomeFocusMode(enabled) {
   var exit = document.getElementById('homeFocusExit');
   if (button) {
     button.setAttribute('aria-pressed', enabled ? 'true' : 'false');
-    button.textContent = enabled ? '退出全屏' : '全屏动效';
+    button.textContent = enabled ? '退出全屏' : '全屏';
   }
   if (exit) exit.setAttribute('aria-hidden', enabled ? 'false' : 'true');
 }
@@ -4746,7 +4623,7 @@ function showView(name) {
   syncDeepLinkRoute(true);
 }
 
-function goHome() { if (isAutoPlaying) stopAutoPlay(); setPptMode(false); renderSolarHome(); renderSolarTermInfo(); showView('home'); isTourMode = false; var hb = document.getElementById('homeBg'); if (hb) { hb.style.background = defaultSolarBg; hb.style.backgroundSize = 'cover'; } var ic = getCurrentSolarTerm(); var homeBlend = getHomeBlend(ic.current); updateHomeTextColors(homeBlend ? homeBlend.first.hex : null, homeBlend ? homeBlend.second.hex : null); }
+function goHome() { if (isAutoPlaying) stopAutoPlay(); renderSolarHome(); renderSolarTermInfo(); showView('home'); isTourMode = false; var hb = document.getElementById('homeBg'); if (hb) { hb.style.background = defaultSolarBg; hb.style.backgroundSize = 'cover'; } var homeRoot = document.getElementById('home'); if (homeRoot) homeRoot.classList.remove('is-solid-bg'); var ic = getCurrentSolarTerm(); var homeBlend = getHomeBlend(ic.current); updateHomeTextColors(homeBlend ? homeBlend.first.hex : null, homeBlend ? homeBlend.second.hex : null); }
 var galleryDisplayMode = 'gallery';
 var galleryModeTransitionState = { token: 0, coverTimer: null, revealTimer: null, target: null };
 
@@ -4837,7 +4714,7 @@ function transitionColorBrowseView(target) {
   state.revealTimer = null;
   state.target = targetMode;
   clearColorBrowseMotionClasses();
-  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var reduceMotion = typeof shouldReduceHomeMotion === 'function' ? shouldReduceHomeMotion() : !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   // 两种布局始终留在同一个舞台中，先更新目标模式再做交叉过渡，避免中点出现空白帧。
   renderTarget();
   var incoming = document.getElementById('gallery');
@@ -4866,28 +4743,8 @@ function toggleGalleryColorMode() {
 }
 
 // === Tour ===
-function setPptMode(on) {
-  isPptMode = !!on;
-  var root = document.getElementById('immersive');
-  if (root) {
-    root.classList.toggle('ppt', isPptMode);
-    root.classList.toggle('present', isPptMode);
-  }
-  var stage = document.getElementById('pptStage');
-  if (stage) stage.hidden = !isPptMode;
-}
-
-function startPptMode() {
-  if (isAutoPlaying) stopAutoPlay();
-  setPptMode(true);
-  isTourMode = true;
-  currentMode = 'light';
-  previewSolarInImmersive(0);
-}
-
 function startTour(sceneIdx) {
   if (typeof sceneIdx === 'undefined') sceneIdx = 0;
-  setPptMode(false);
   isTourMode = true;
   immersiveMode = 'scene';
   openScene(sceneIdx);
@@ -4905,14 +4762,13 @@ function openScene(idx) {
 function previewSolarInImmersive(idx) {
   immersiveMode = 'solar';
   currentSolarIdx = idx;
-  if (!isPptMode) currentMode = 'light';
+  currentMode = 'light';
   showView('immersive');
   renderImmersive();
 }
 
 function backFromImmersive() {
   isTourMode = false;
-  setPptMode(false);
   if (isAutoPlaying) stopAutoPlay();
   var immersiveRoot = document.getElementById('immersive');
   if (immersiveRoot) immersiveRoot.classList.remove('palette-folded');
@@ -4952,12 +4808,6 @@ function setCyclePosition(group, index) {
 
 function nextScene() {
   if (isAutoPlaying) stopAutoPlay();
-  if (isPptMode) {
-    immersiveMode = 'solar';
-    currentSolarIdx = (currentSolarIdx + 1) % solarNames.length;
-    renderImmersive();
-    return;
-  }
   var pos = getCyclePosition();
   var c = CYCLE_ORDER[pos.group];
   var maxIdx = c.mode === 'scene' ? sceneNames.length - 1 : solarNames.length - 1;
@@ -4973,12 +4823,6 @@ function nextScene() {
 
 function prevScene() {
   if (isAutoPlaying) stopAutoPlay();
-  if (isPptMode) {
-    immersiveMode = 'solar';
-    currentSolarIdx = (currentSolarIdx - 1 + solarNames.length) % solarNames.length;
-    renderImmersive();
-    return;
-  }
   var pos = getCyclePosition();
   if (pos.index > 0) {
     setCyclePosition(pos.group, pos.index - 1);
@@ -5134,19 +4978,10 @@ function renderImmersive() {
   document.getElementById('immName').style.color = tc;
   var schemeFont = getFontFamily(data.font || '');
   document.getElementById('immName').style.fontFamily = schemeFont;
-  var seasonEl = document.getElementById('immSeason');
-  if (seasonEl) {
-    seasonEl.textContent = data.season ? (data.season + '季') : '';
-    seasonEl.style.color = mc;
-  }
   var navCtx = document.querySelector('.imm-nav-context span');
-  if (navCtx) {
-    navCtx.textContent = isPptMode
-      ? ('PPT 模式 · ' + (data.season || '') + ' · ' + (currentIdx + 1) + ' / ' + totalCount)
-      : '沉浸式选色 · 大面积背景预览';
-  }
+  if (navCtx) navCtx.textContent = '沉浸式选色 · 大面积背景预览';
   var arrowHint = document.querySelector('.imm-arrow-hint');
-  if (arrowHint) arrowHint.textContent = isPptMode ? '← → 或空格翻页 · Esc 退出' : '← → 键盘翻页';
+  if (arrowHint) arrowHint.textContent = '← → 键盘翻页';
   var cnEl = document.getElementById('immColorName');
   if (cnEl) { cnEl.textContent = ''; cnEl.style.color = mc; }
   document.getElementById('immDesc').textContent = data.desc;
@@ -5159,7 +4994,6 @@ function renderImmersive() {
     fpEl.style.fontFamily = schemeFont;
   }
   if (isAutoPlaying && !isPaletteAutoPlay) applyAutoTitleFont(data.font || '');
-  updatePptStage(name, data, scheme, currentIdx, totalCount, tc, mc);
 
   // Prompt
   var pbox = document.getElementById('immPromptBox');
@@ -5219,8 +5053,7 @@ function renderImmersive() {
 
   // 背景更新放在最后，确保所有DOM就绪后再统一变色
   if (!window.skipBgUpdate) {
-    if (isPptMode) setBg(getPptWashStyle(colors));
-    else setBg(blendGrad);
+    setBg(blendGrad);
   }
 }
 
@@ -5331,7 +5164,7 @@ function scheduleNext(token) {
     if (!isAutoPlaying || isPaletteAutoPlay || token !== autoPlayToken) return;
     var fx = TRANSITION_FX[Math.floor(Math.random() * TRANSITION_FX.length)];
     var overlay = document.getElementById('immBgTransition');
-    var reduceMotion = prefersReducedMotion();
+    var reduceMotion = shouldReduceHomeMotion();
 
     // 推进到下一个
     var pos = getCyclePosition();
@@ -5495,45 +5328,6 @@ function hexRgba(hex, a) {
   var r = parseInt(hex.slice(1,3),16), g = parseInt(hex.slice(3,5),16), b = parseInt(hex.slice(5,7),16);
   return 'rgba(' + r + ',' + g + ',' + b + ',' + a + ')';
 }
-function getPptWashStyle(colors) {
-  var bg = (colors[0] && colors[0].hex) || '#f3ead4';
-  var surface = (colors[1] && colors[1].hex) || bg;
-  var accent = (colors[2] && colors[2].hex) || surface;
-  // Keep scheme hexes mostly intact — soft transition, no cream dilution.
-  return 'linear-gradient(152deg, ' + bg + ' 0%, ' + bg + ' 38%, ' + surface + ' 72%, ' + accent + ' 100%)';
-}
-function updatePptStage(name, data, scheme, currentIdx, totalCount, tc, mc) {
-  var stage = document.getElementById('pptStage');
-  if (!stage) return;
-  stage.hidden = !isPptMode;
-  if (!isPptMode) return;
-  var colors = (scheme && scheme.colors) || [];
-  var ink = colors[2] || colors[1] || colors[0] || { hex: '#8a3a32' };
-  var wash = colors[1] || colors[0] || ink;
-  var ff = getFontFamily((data && data.font) || '');
-  var title = document.getElementById('pptVertical');
-  if (title) {
-    title.textContent = name;
-    title.style.fontFamily = ff;
-    title.style.color = tc;
-    title.style.background = 'none';
-    title.style.border = '0';
-    title.style.boxShadow = 'none';
-  }
-  var kicker = document.getElementById('pptKicker');
-  if (kicker) { kicker.textContent = '中国传统色 · ' + ((data && data.season) || '') + '季'; kicker.style.color = mc; }
-  var count = document.getElementById('pptCount');
-  if (count) { count.textContent = (currentIdx + 1) + ' / ' + totalCount; count.style.color = mc; }
-  var quote = document.getElementById('pptQuote');
-  if (quote) { quote.textContent = (data && data.desc) || ''; quote.style.color = tc; }
-  var washBg = document.getElementById('pptWashBg');
-  if (washBg) washBg.style.background = getPptWashStyle(colors);
-  var flow = document.getElementById('pptFlow');
-  if (flow) flow.style.background = 'linear-gradient(110deg, ' + hexRgba(ink.hex, 0.72) + ' 0%, ' + hexRgba(wash.hex, 0.35) + ' 48%, transparent 78%)';
-  var hint = document.querySelector('.ppt-hint');
-  if (hint) hint.style.color = mc;
-  document.querySelectorAll('.ppt-edge').forEach(function(b) { b.style.color = tc; });
-}
 function applyAutoTitleFont(fontName) {
   var ff = getFontFamily(fontName || '');
   var nameEl = document.getElementById('immAutoName');
@@ -5621,7 +5415,7 @@ function schedulePaletteNext(token) {
     if (!isAutoPlaying || !isPaletteAutoPlay || token !== autoPlayToken) return;
     var fx = TRANSITION_FX[Math.floor(Math.random() * TRANSITION_FX.length)];
     var overlay = document.getElementById('immBgTransition');
-    var reduceMotion = prefersReducedMotion();
+    var reduceMotion = shouldReduceHomeMotion();
 
     // 推进到下一个颜色
     paletteAutoIndex = (paletteAutoIndex + 1) % paletteAutoColors.length;
@@ -7799,8 +7593,8 @@ function homeCompositeLuminance(hex, veilAlpha, veilIsWhite) {
   return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
 }
 
-function pickHomeAccent(stops, isDark) {
-  var veilAlpha = isDark ? 0.46 : 0.66;
+function pickHomeAccent(stops, isDark, isSolid) {
+  var veilAlpha = isSolid ? 0 : (isDark ? 0.46 : 0.66);
   // 取对文字最不利的一端：浅底看更暗的一端，深底看更亮的一端
   var worst = stops[0], worstL = homeCompositeLuminance(stops[0], veilAlpha, !isDark);
   for (var i = 1; i < stops.length; i++) {
@@ -7880,7 +7674,7 @@ function liftTitleStop(hex, bgLum, isDark) {
 
 // 「色」字真正吃的是 initTitleColorFlow() 内联写进去的那条 64 色标渐变，
 // 内联样式优先级高于 CSS，所以深浅两档必须落在这里，光改 CSS 变量是无效的。
-function applyHomeTitleGradient(stops, isDark) {
+function applyHomeTitleGradient(stops, isDark, isSolid) {
   var title = document.querySelector('.cover h1 strong');
   if (!title) return;
   if (!HOME_TITLE_BASE_STOPS || HOME_TITLE_BASE_STOPS.length < 2) {
@@ -7890,7 +7684,7 @@ function applyHomeTitleGradient(stops, isDark) {
 
   // 标题横跨整个版心，渐变两端都会从字下经过：
   // 暗场怕更亮的一端（浅字压浅底），亮场怕更暗的一端。
-  var veilAlpha = isDark ? 0.46 : 0.66;
+  var veilAlpha = isSolid ? 0 : (isDark ? 0.46 : 0.66);
   var worst = homeCompositeLuminance(stops[0], veilAlpha, !isDark);
   for (var i = 1; i < stops.length; i++) {
     var l = homeCompositeLuminance(stops[i], veilAlpha, !isDark);
@@ -7912,25 +7706,32 @@ function updateHomeTextColors(bgHex, bgHex2) {
   // 背景是一条渐变，只取其中一个色标判断墨色必然在另一侧塌陷：
   // 霜降的 #DFD7C2(L .68) → #B15A43(L .17)，按浅色标选深字，右半边就只有 1.4。
   // 这里改为看整条渐变的平均明度，并由 .is-dark 统一切换 CSS 变量。
+  // 单色背景没有柔光罩，改按纯色本身与墨色的对比度选深浅，柔光罩相关计算按 veilAlpha=0 处理。
+  var home = document.getElementById('home');
+  var isSolid = !!(home && home.classList.contains('is-solid-bg'));
   var stops = [bgHex, bgHex2].filter(function(h) {
     return typeof h === 'string' && /^#[0-9a-f]{6}$/i.test(h);
   });
   if (!stops.length) stops = ['#dfd7c2'];
-  var sum = 0;
-  for (var i = 0; i < stops.length; i++) sum += getRelativeLuminance(stops[i]);
-  var isDark = (sum / stops.length) < 0.35;
+  var isDark;
+  if (isSolid) {
+    isDark = getRelativeLuminance(stops[0]) < 0.19;
+  } else {
+    var sum = 0;
+    for (var i = 0; i < stops.length; i++) sum += getRelativeLuminance(stops[i]);
+    isDark = (sum / stops.length) < 0.35;
+  }
 
-  var home = document.getElementById('home');
   if (home) {
     if (isDark) home.classList.add('is-dark');
     else home.classList.remove('is-dark');
     home.style.setProperty('--home-intro-bg', isDark ? 'rgba(0,0,0,0.36)' : 'rgba(255,255,255,0.74)');
     // 霜降这类渐变两端明度差很大（蜜合 .68 / 棠梨 .17），固定 #7d3f17 压在最暗一端只剩 3.8，
     // 所以强调色按实际合成底色在梯度里挑一档。
-    home.style.setProperty('--home-accent', pickHomeAccent(stops, isDark));
+    home.style.setProperty('--home-accent', pickHomeAccent(stops, isDark, isSolid));
     // 「色」是渐变裁字，text-fill-color 是透明的，下面 title.style.color 对它无效，
     // 真正生效的是 initTitleColorFlow() 内联写入的 64 色标渐变，深浅两档必须在那边重算。
-    applyHomeTitleGradient(stops, isDark);
+    applyHomeTitleGradient(stops, isDark, isSolid);
   }
 
   var tc = isDark ? '#f7f6f3' : '#141414';
@@ -8031,12 +7832,6 @@ function showSolarToast(name, hex, jieqi, season) {
 document.addEventListener('keydown', function(e) {
   if (currentView !== 'immersive') return;
   if (e.target.matches('input, textarea, select, [contenteditable="true"]')) return;
-  if (isPptMode) {
-    if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') { e.preventDefault(); nextScene(); return; }
-    if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); prevScene(); return; }
-    if (e.key === 'Escape') { e.preventDefault(); backFromImmersive(); return; }
-    return;
-  }
   if (e.key === 'Escape' && isAutoPlaying) { e.preventDefault(); stopAutoPlay(); return; }
   if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); nextScene(); }
   if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); prevScene(); }
@@ -8178,7 +7973,7 @@ function dismissColorEntrance(immediate) {
   root.classList.add('is-dismissing');
   root.setAttribute('aria-hidden', 'true');
   if (isValidColorEntranceFocusTarget(restoreFocus, root)) focusColorEntranceTarget(restoreFocus);
-  window.setTimeout(function() { root.hidden = true; root.classList.remove('active'); }, immediate ? 0 : (prefersReducedMotion() ? 80 : 520));
+  window.setTimeout(function() { root.hidden = true; root.classList.remove('active'); }, immediate ? 0 : (shouldReduceHomeMotion() ? 80 : 520));
 }
 document.addEventListener('keydown', function(event) {
   if (event.key === 'Escape' && typeof colorEntranceState !== 'undefined' && colorEntranceState.active) {
@@ -8193,9 +7988,9 @@ function initColorEntrance() {
   var shards = document.getElementById('colorEntranceShards');
   var paperFan = document.getElementById('colorEntrancePaperFan');
   if (!root || !spectrum || !ribbon || !shards || !paperFan) return;
-  if (parseDeepLinkRoute()) { hideColorEntranceWithoutPlayback(root); return; }
+  if (!isColorEntrancePortalEntry() && parseDeepLinkRoute()) { hideColorEntranceWithoutPlayback(root); return; }
   var reducedMotion = false;
-  try { reducedMotion = !!prefersReducedMotion(); } catch (error) { reducedMotion = true; }
+  try { reducedMotion = !!shouldReduceHomeMotion(); } catch (error) { reducedMotion = true; }
   if (reducedMotion || !canPlayColorEntrance()) { hideColorEntranceWithoutPlayback(root); return; }
   var lightweight = isColorEntranceLightweightDevice();
   if (!isColorEntrancePortalEntry() && readColorEntranceSeen()) { root.hidden = true; root.setAttribute('aria-hidden', 'true'); colorEntranceState.dismissed = true; return; }
@@ -8290,9 +8085,9 @@ function initColorEntrance() {
     root.addEventListener('click', function() { if (colorEntranceState.active) dismissColorEntrance(true); });
   }
   focusColorEntranceTarget(root);
-  var unfoldDelay = prefersReducedMotion() ? 40 : (lightweight ? 70 : 120);
-  var finalDelay = prefersReducedMotion() ? 80 : (lightweight ? 1500 : 3900);
-  var dismissDelay = prefersReducedMotion() ? 80 : (lightweight ? 1100 : 5000);
+  var unfoldDelay = shouldReduceHomeMotion() ? 40 : (lightweight ? 70 : 120);
+  var finalDelay = shouldReduceHomeMotion() ? 80 : (lightweight ? 1500 : 3900);
+  var dismissDelay = shouldReduceHomeMotion() ? 80 : (lightweight ? 1100 : 5000);
   colorEntranceState.timers.push(window.setTimeout(function() { if (colorEntranceState.active) root.classList.add('is-unfolding'); }, unfoldDelay));
   colorEntranceState.timers.push(window.setTimeout(function() { if (colorEntranceState.active) root.classList.add('is-final'); }, finalDelay));
   colorEntranceState.timer = window.setTimeout(function() { dismissColorEntrance(false); }, finalDelay + dismissDelay);
@@ -8307,6 +8102,8 @@ document.body.style.background = defaultSolarBg;
 document.body.style.backgroundSize = 'cover';
 var hb0 = document.getElementById('homeBg');
 if (hb0) { hb0.style.background = defaultSolarBg; hb0.style.backgroundSize = 'cover'; }
+var home0 = document.getElementById('home');
+if (home0) home0.classList.remove('is-solid-bg');
 updateHomeTextColors(_initBlend ? _initBlend.first.hex : null, _initBlend ? _initBlend.second.hex : null);
 updateHomeMotionUi();
 startHomeSolarEffect();
